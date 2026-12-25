@@ -57,13 +57,14 @@ label.check{display:flex;gap:8px;grid-column:1/-1;font-weight:400}.check input{w
 
 <main class="w">
 <section id="login">
-<h2 data-bn="ফোন দিয়ে লগইন">Sign in with your phone</h2>
-<form id="fLogin">
-<label><span data-bn="মোবাইল (01XXXXXXXXX)">Mobile (01XXXXXXXXX)</span><input name="phone" inputmode="numeric" pattern="01[3-9][0-9]{8}" required></label>
-<label><span data-bn="এসএমএস কোড">SMS code</span><input name="code" inputmode="numeric" autocomplete="one-time-code"></label>
-<div><button data-bn="কোড পাঠান / যাচাই করুন">Send code / verify</button></div>
-</form>
+<h2 data-bn="লগইন">Sign in</h2>
+<button type="button" id="google" data-bn="Google দিয়ে লগইন">Sign in with Google</button>
 <p id="who2"></p>
+<form id="fPhone">
+<label><span data-bn="আপনার মোবাইল (01XXXXXXXXX)">Your mobile (01XXXXXXXXX)</span><input name="phone" inputmode="numeric" pattern="01[3-9][0-9]{8}" required></label>
+<div><button data-bn="নম্বর সংরক্ষণ">Save number</button></div>
+</form>
+<p data-bn="ফোন নম্বর যাচাই করা নয়। দেখা করার আগে কল করে ও হাসপাতালে নিশ্চিত হোন।">Phone numbers are not verified. Call and confirm with the hospital before meeting.</p>
 </section>
 
 <section id="request">
@@ -109,7 +110,7 @@ label.check{display:flex;gap:8px;grid-column:1/-1;font-weight:400}.check input{w
 const SUPABASE_URL="https://yjvheupupqnjxohpzpdy.supabase.co", SUPABASE_ANON_KEY="sb_publishable_8ep-xEoMGm90mzNmAs4aIg_PQUn4ggo";
 const db=SUPABASE_URL&&window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
-let bn=false,user=null,otpPhone="",timer;
+let bn=false,user=null,hasPhone=false,timer;
 const t=(e,b)=>bn?b:e;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 function say(m){$("#msg").textContent=m;clearTimeout(timer);timer=setTimeout(()=>$("#msg").textContent="",6000)}
@@ -134,12 +135,12 @@ async function run(q){const {data,error}=await q;if(error){say(error.message);th
 function form(id,fn,needUser=true){$(id).onsubmit=async e=>{e.preventDefault();
  if(!db)return say(t("Not connected yet. Nothing was sent. Add your Supabase keys.","এখনও সংযুক্ত নয়। কিছু পাঠানো হয়নি।"));
  if(needUser&&!user){$("#login").scrollIntoView();return say(t("Sign in first.","আগে লগইন করুন।"))}
+ if(needUser&&id!=="#fPhone"&&!hasPhone){$("#login").scrollIntoView();return say(t("Save your mobile number first.","আগে মোবাইল নম্বর সংরক্ষণ করুন।"))}
  const b=e.target.querySelector("button");b.disabled=true;
  try{await fn(Object.fromEntries(new FormData(e.target)),e.target)}catch(x){say(x.message)}finally{b.disabled=false}}}
 
-form("#fLogin",async f=>{const phone="+88"+f.phone;
- if(f.code&&otpPhone===phone){await run(db.auth.verifyOtp({phone,token:f.code,type:"sms"}));say(t("Signed in.","লগইন হয়েছে।"))}
- else{await run(db.auth.signInWithOtp({phone}));otpPhone=phone;say(t("Code sent. Enter it and press again.","কোড পাঠানো হয়েছে।"))}},false);
+$("#google").onclick=async()=>{if(!db)return say("Not connected.");const {error}=await db.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});if(error)say(error.message)};
+form("#fPhone",async f=>{await run(db.from("contacts").upsert({user_id:user.id,phone:f.phone}));hasPhone=true;say(t("Number saved.","নম্বর সংরক্ষিত।"))});
 
 form("#fReq",async f=>{const p=P[f.place],g=group(f.group);
  await run(db.rpc("create_request",{p_abo:g.abo,p_rh:g.rh,p_component:f.component,p_units:+f.units,p_hospital:f.hospital,p_area:p[0],p_district:p[1],p_lat:p[2],p_lng:p[3],p_needed_by:new Date(f.when).toISOString()}));
@@ -170,7 +171,8 @@ $("#list").onclick=async e=>{const {a,id}=e.target.dataset;if(!a)return;
  load()}catch(x){}};
 $("#refresh").onclick=()=>user?load():say(t("Sign in first.","আগে লগইন করুন।"));
 
-if(db){let ch;db.auth.onAuthStateChange((_,s)=>setTimeout(()=>{user=s?.user||null;$("#who2").textContent=user?"+"+user.phone:"";
+if(db){let ch;db.auth.onAuthStateChange((_,s)=>setTimeout(()=>{user=s?.user||null;$("#who2").textContent=user?user.email:"";hasPhone=false;$("#fPhone").reset();
+ if(user)db.from("contacts").select("phone").maybeSingle().then(({data})=>{if(data){hasPhone=true;$("#fPhone").phone.value=data.phone}});
  if(ch){db.removeChannel(ch);ch=null}
  if(user){load();ch=db.channel("n").on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+user.id},()=>{say(t("New update in My activity.","নতুন আপডেট এসেছে।"));load()}).subscribe()}
  else $("#list").textContent=t("Sign in to see your requests and alerts.","অনুরোধ দেখতে লগইন করুন।")},0))}

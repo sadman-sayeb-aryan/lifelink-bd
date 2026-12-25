@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LifeLink BD: find blood donors in Bangladesh</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FAFAF8;--card:#fff;--ink:#202124;--mute:#656a70;--line:#e4e2de;--red:#C62828;--deep:#7F1D1D;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#171314;--card:#211b1c;--ink:#f3eeed;--mute:#b3a9a8;--line:#3a3031;--deep:#4a1212}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Plus Jakarta Sans","Hind Siliguri",sans-serif}
+.w{max-width:1040px;margin:auto;padding:0 20px}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding-top:16px;padding-bottom:16px}
+header b{font-size:20px;color:var(--red)}nav{display:flex;gap:16px;flex-wrap:wrap;align-items:center}a{color:inherit}
+.hero{background:var(--deep);color:#fff;padding:56px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:40px}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.15;margin:0 0 16px}h2{margin:0 0 8px}
+.groups{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.groups button{background:none;border:1px solid #ffffff55;color:#fff;font-size:22px;padding:14px 0;transition:.2s}
+.groups button.give{background:#fff;color:#7F1D1D}
+.groups button.me{outline:3px solid #ffb4ab}
+button,.btn{font:600 15px inherit;font-family:inherit;border:1px solid var(--red);border-radius:6px;background:var(--red);color:#fff;padding:11px 18px;cursor:pointer;text-decoration:none;display:inline-block}
+button.alt{background:none;color:var(--ink);border-color:var(--line)}
+:focus-visible{outline:3px solid #e8837a;outline-offset:2px}
+section{padding-top:48px;padding-bottom:48px;border-bottom:1px solid var(--line)}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;max-width:760px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+input,select{font:inherit;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);width:100%}
+label.check{display:flex;gap:8px;grid-column:1/-1;font-weight:400}.check input{width:auto}
+.item{background:var(--card);border-left:4px solid var(--red);padding:14px;margin:12px 0}
+.item button{margin:6px 6px 0 0}
+#msg{position:fixed;bottom:16px;left:16px;right:16px;max-width:520px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:6px}
+#msg:empty{display:none}footer{padding-top:32px;padding-bottom:90px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="w"><b data-bn="লাইফলিংক বিডি">LifeLink BD</b>
+<nav>
+<a href="#request" data-bn="রক্ত খুঁজুন">Find blood</a>
+<a href="#donor" data-bn="রক্তদাতা হোন">Become a donor</a>
+<a href="#mine" data-bn="আমার অনুরোধ">My activity</a>
+<button class="alt" id="lang">বাংলা</button>
+</nav></header>
+
+<div class="hero"><div class="w cols">
+<div>
+<h1 data-bn="রক্তদাতাদের সংযোগ। জীবন বাঁচান।">Connecting blood donors. Saving lives.</h1>
+<p data-bn="আপনার কাছাকাছি উপযুক্ত রক্তদাতা খুঁজুন। রক্ত কেনাবেচা সম্পূর্ণ নিষিদ্ধ।">Find compatible donors near you. Buying or selling blood is never allowed.</p>
+<a class="btn" href="#request" data-bn="জরুরি রক্তের অনুরোধ করুন">Request blood now</a>
+</div>
+<div>
+<p data-bn="রোগীর রক্তের গ্রুপ চাপুন, কোন গ্রুপ লোহিত কণিকা দিতে পারে দেখুন">Tap the patient’s group to see who can give red cells</p>
+<div class="groups" id="groups"></div>
+<p id="who" aria-live="polite"></p>
+</div></div></div>
+
+<main class="w">
+<section id="login">
+<h2 data-bn="ফোন দিয়ে লগইন">Sign in with your phone</h2>
+<form id="fLogin">
+<label><span data-bn="মোবাইল (01XXXXXXXXX)">Mobile (01XXXXXXXXX)</span><input name="phone" inputmode="numeric" pattern="01[3-9][0-9]{8}" required></label>
+<label><span data-bn="এসএমএস কোড">SMS code</span><input name="code" inputmode="numeric" autocomplete="one-time-code"></label>
+<div><button data-bn="কোড পাঠান / যাচাই করুন">Send code / verify</button></div>
+</form>
+<p id="who2"></p>
+</section>
+
+<section id="request">
+<h2 data-bn="রক্তের অনুরোধ">Request blood</h2>
+<p data-bn="প্রাণসংশয় হলে ৯৯৯-এ কল করুন।">If a life is in immediate danger, call 999.</p>
+<form id="fReq">
+<label><span data-bn="রক্তের গ্রুপ">Blood group</span><select name="group" class="g"></select></label>
+<label><span data-bn="উপাদান">Component</span><select name="component"><option value="whole">Whole blood</option><option value="red_cells">Red cells</option><option value="platelets">Platelets</option><option value="plasma">Plasma</option></select></label>
+<label><span data-bn="কত ব্যাগ">Units</span><input name="units" type="number" min="1" max="10" value="1" required></label>
+<label><span data-bn="হাসপাতাল">Hospital</span><input name="hospital" minlength="3" required></label>
+<label><span data-bn="হাসপাতালের এলাকা">Hospital area</span><select name="place" class="p"></select></label>
+<label><span data-bn="কখন প্রয়োজন">Needed by</span><input name="when" type="datetime-local" required></label>
+<div><button data-bn="অনুরোধ পাঠান">Send request</button></div>
+</form>
+</section>
+
+<section id="donor">
+<h2 data-bn="রক্তদাতা হোন">Become a donor</h2>
+<form id="fDonor">
+<label><span data-bn="নাম">Name</span><input name="name" minlength="2" maxlength="60" required></label>
+<label><span data-bn="রক্তের গ্রুপ">Blood group</span><select name="group" class="g"></select></label>
+<label><span data-bn="আপনার এলাকা">Your area</span><select name="place" class="p"></select></label>
+<label><span data-bn="সর্বশেষ রক্তদান">Last donation</span><input name="last" type="date"></label>
+<label><span data-bn="দূরত্ব (কিমি)">Travel radius (km)</span><input name="radius" type="number" min="1" max="100" value="10"></label>
+<label class="check"><input name="available" type="checkbox"><span data-bn="আমি এখন রক্ত দিতে আগ্রহী">I am available now</span></label>
+<label class="check"><input name="consent" type="checkbox"><span data-bn="জরুরি অনুরোধের বার্তা পেতে রাজি">I agree to receive blood request alerts</span></label>
+<div><button data-bn="প্রোফাইল সংরক্ষণ">Save profile</button></div>
+</form>
+</section>
+
+<section id="mine">
+<h2 data-bn="আমার কার্যক্রম">My activity</h2>
+<button class="alt" id="refresh" data-bn="রিফ্রেশ">Refresh</button>
+<div id="list"><p data-bn="অনুরোধ দেখতে লগইন করুন।">Sign in to see your requests and alerts.</p></div>
+</section>
+</main>
+<footer class="w"><p data-bn="রক্তদানের যোগ্যতা ও ক্রসম্যাচ হাসপাতাল নির্ধারণ করবে। এই প্ল্যাটফর্ম জরুরি চিকিৎসা সেবার বিকল্প নয়।">The hospital decides donor eligibility and does crossmatching. This platform does not replace emergency medical services.</p></footer>
+<div id="msg" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// Paste your Supabase project URL and public anon key. Never use the service_role key here.
+const SUPABASE_URL="https://yjvheupupqnjxohpzpdy.supabase.co", SUPABASE_ANON_KEY="sb_publishable_8ep-xEoMGm90mzNmAs4aIg_PQUn4ggo";
+const db=SUPABASE_URL&&window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
+let bn=false,user=null,otpPhone="",timer;
+const t=(e,b)=>bn?b:e;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+function say(m){$("#msg").textContent=m;clearTimeout(timer);timer=setTimeout(()=>$("#msg").textContent="",6000)}
+const G=["O-","O+","A-","A+","B-","B+","AB-","AB+"];
+const P=[["Mirpur","Dhaka",23.81,90.37],["Uttara","Dhaka",23.87,90.40],["Dhanmondi","Dhaka",23.75,90.37],["Gulshan","Dhaka",23.79,90.41],["Motijheel","Dhaka",23.73,90.42],["Gazipur","Gazipur",24.00,90.42],["Narayanganj","Narayanganj",23.62,90.50],["Chattogram","Chattogram",22.36,91.78],["Cumilla","Cumilla",23.46,91.18],["Sylhet","Sylhet",24.89,91.87],["Rajshahi","Rajshahi",24.37,88.60],["Khulna","Khulna",22.85,89.54],["Barishal","Barishal",22.70,90.37],["Rangpur","Rangpur",25.74,89.28],["Mymensingh","Mymensingh",24.75,90.41]];
+all(".g").forEach(s=>s.innerHTML=G.map(g=>`<option>${g}</option>`).join(""));
+all(".p").forEach(s=>s.innerHTML=P.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join(""));
+
+let picked="";
+function canGive(d,r){const a=d.slice(0,-1),b=r.slice(0,-1);return(a==="O"||a===b||b==="AB")&&(r.endsWith("+")||d.endsWith("-"))}
+function paint(){all("#groups button").forEach(x=>{x.className=(picked&&canGive(x.textContent,picked)?"give":"")+(x.textContent===picked?" me":"");x.setAttribute("aria-pressed",x.textContent===picked)});
+ $("#who").textContent=picked?t("Can give to "+picked+": ","দিতে পারবেন: ")+G.filter(g=>canGive(g,picked)).join(", "):""}
+$("#groups").innerHTML=G.map(g=>`<button type="button">${g}</button>`).join("");
+$("#groups").onclick=e=>{if(e.target.tagName==="BUTTON"){picked=e.target.textContent;paint()}};
+
+$("#lang").onclick=()=>{bn=!bn;document.documentElement.lang=bn?"bn":"en";
+ all("[data-bn]").forEach(e=>{e.dataset.en??=e.textContent;e.textContent=bn?e.dataset.bn:e.dataset.en});
+ $("#lang").textContent=bn?"English":"বাংলা";paint();load()};
+
+const group=g=>({abo:g.slice(0,-1),rh:g.slice(-1)});
+async function run(q){const {data,error}=await q;if(error){say(error.message);throw error}return data}
+function form(id,fn,needUser=true){$(id).onsubmit=async e=>{e.preventDefault();
+ if(!db)return say(t("Not connected yet. Nothing was sent. Add your Supabase keys.","এখনও সংযুক্ত নয়। কিছু পাঠানো হয়নি।"));
+ if(needUser&&!user){$("#login").scrollIntoView();return say(t("Sign in first.","আগে লগইন করুন।"))}
+ const b=e.target.querySelector("button");b.disabled=true;
+ try{await fn(Object.fromEntries(new FormData(e.target)),e.target)}catch(x){say(x.message)}finally{b.disabled=false}}}
+
+form("#fLogin",async f=>{const phone="+88"+f.phone;
+ if(f.code&&otpPhone===phone){await run(db.auth.verifyOtp({phone,token:f.code,type:"sms"}));say(t("Signed in.","লগইন হয়েছে।"))}
+ else{await run(db.auth.signInWithOtp({phone}));otpPhone=phone;say(t("Code sent. Enter it and press again.","কোড পাঠানো হয়েছে।"))}},false);
+
+form("#fReq",async f=>{const p=P[f.place],g=group(f.group);
+ await run(db.rpc("create_request",{p_abo:g.abo,p_rh:g.rh,p_component:f.component,p_units:+f.units,p_hospital:f.hospital,p_area:p[0],p_district:p[1],p_lat:p[2],p_lng:p[3],p_needed_by:new Date(f.when).toISOString()}));
+ say(t("Request saved. Check My activity for responses.","অনুরোধ সংরক্ষিত হয়েছে।"));load()});
+
+form("#fDonor",async f=>{const p=P[f.place];
+ const row={display_name:f.name,...group(f.group),area:p[0],district:p[1],lat:p[2],lng:p[3],radius_km:+f.radius,last_donation:f.last||null,available:!!f.available,consent_alerts:!!f.consent};
+ const old=await run(db.from("donor_profiles").select("user_id").eq("user_id",user.id));
+ await run(old.length?db.from("donor_profiles").update(row).eq("user_id",user.id):db.from("donor_profiles").insert({...row,user_id:user.id}));
+ say(t("Profile saved.","প্রোফাইল সংরক্ষিত।"))});
+
+const btn=(a,id,label)=>`<button data-a="${a}" data-id="${id}">${label}</button>`;
+async function load(){if(!user)return;try{
+ const inc=await run(db.rpc("incoming_requests"));
+ const own=await run(db.from("blood_requests").select("*").order("created_at",{ascending:false}).limit(5));
+ let h="";
+ for(const r of inc)h+=`<div class="item"><b>${esc(r.abo+r.rh)} · ${esc(r.hospital)}, ${esc(r.area)}</b><br>${r.units} ${t("units","ব্যাগ")}, ${new Date(r.needed_by).toLocaleString(bn?"bn-BD":"en-BD")}, ${r.distance_km} km<br>`+
+  (r.my_response==="declined"?t("You declined.","আপনি না বলেছেন।"):(r.my_response==="accepted"?t("You accepted. ","আপনি রাজি হয়েছেন। "):btn("yes",r.request_id,t("I’m available (shares my name and phone)","আমি রাজি (নাম ও ফোন শেয়ার হবে)")))+btn("no",r.request_id,t("Not available","পারব না")))+`</div>`;
+ for(const r of own){const s=await run(db.rpc("request_status",{rid:r.id}));
+  h+=`<div class="item"><b>${esc(r.abo+r.rh)} · ${esc(r.hospital)}</b> (${esc(s.status)})<br>ID ${r.id.slice(0,8)}. ${t("Notified","জানানো হয়েছে")}: ${s.notified}, ${t("responses","সাড়া")}: ${s.responses}<br>`+
+  s.accepted.map(d=>`${esc(d.name)}: <a href="tel:${esc(d.phone)}">${esc(d.phone)}</a> (${d.distance_km} km)<br>`).join("")+
+  (["open","accepted"].includes(s.status)?btn("more",r.id,t("Notify more donors","আরও দাতাকে জানান"))+btn("cancel",r.id,t("Cancel request","বাতিল করুন")):"")+`</div>`}
+ $("#list").innerHTML=h||`<p>${t("No requests or alerts yet.","এখনও কোনো অনুরোধ নেই।")}</p>`}catch(x){say(x.message)}}
+
+$("#list").onclick=async e=>{const {a,id}=e.target.dataset;if(!a)return;
+ try{if(a==="yes"||a==="no")await run(db.rpc("respond_to_request",{rid:id,accept:a==="yes"}));
+ else{const n=await run(db.rpc(a==="more"?"notify_more":"cancel_request",{rid:id}));if(a==="more")say(n+t(" more donors notified in the app."," জন দাতাকে জানানো হয়েছে।"))}
+ load()}catch(x){}};
+$("#refresh").onclick=()=>user?load():say(t("Sign in first.","আগে লগইন করুন।"));
+
+if(db){let ch;db.auth.onAuthStateChange((_,s)=>setTimeout(()=>{user=s?.user||null;$("#who2").textContent=user?"+"+user.phone:"";
+ if(ch){db.removeChannel(ch);ch=null}
+ if(user){load();ch=db.channel("n").on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+user.id},()=>{say(t("New update in My activity.","নতুন আপডেট এসেছে।"));load()}).subscribe()}
+ else $("#list").textContent=t("Sign in to see your requests and alerts.","অনুরোধ দেখতে লগইন করুন।")},0))}
+</script>
+</body>
+</html>

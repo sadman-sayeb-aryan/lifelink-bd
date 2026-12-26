@@ -55,16 +55,20 @@ const btn=(a,id,label)=>`<button data-a="${a}" data-id="${id}">${label}</button>
 async function load(){if(!user||!$("#list"))return;try{
  const inc=await run(db.rpc("incoming_requests"));
  const own=await run(db.from("blood_requests").select("*").order("created_at",{ascending:false}).limit(5));
- let h="";
+ const mine=await run(db.rpc("my_donations"));
+ let h=mine?`<p><b>${t("Your confirmed donations","আপনার নিশ্চিত রক্তদান")}: ${mine}</b></p>`:"";
  for(const r of inc)h+=`<div class="item"><b>${esc(r.abo+r.rh)} · ${esc(r.hospital)}, ${esc(r.area)}</b><br>${r.units} ${t("units","ব্যাগ")}, ${new Date(r.needed_by).toLocaleString(bn?"bn-BD":"en-BD")}, ${r.distance_km} km<br>`+
-  (r.my_response==="declined"?t("You declined.","আপনি না বলেছেন।"):(r.my_response==="accepted"?t("You accepted. ","আপনি রাজি হয়েছেন। "):btn("yes",r.request_id,t("I’m available (shares my name and phone)","আমি রাজি (নাম ও ফোন শেয়ার হবে)")))+btn("no",r.request_id,t("Not available","পারব না")))+`</div>`;
+  (r.my_response==="declined"?t("You declined.","আপনি না বলেছেন।"):(r.my_response==="accepted"?t("You accepted. ","আপনি রাজি হয়েছেন। "):btn("yes",r.request_id,t("I’m available (shares my name and phone)","আমি রাজি (নাম ও ফোন শেয়ার হবে)")))+btn("no",r.request_id,t("Not available","পারব না")))+btn("report",r.request_id,t("Report","রিপোর্ট"))+`</div>`;
  for(const r of own){const s=await run(db.rpc("request_status",{rid:r.id}));
   h+=`<div class="item"><b>${esc(r.abo+r.rh)} · ${esc(r.hospital)}</b> (${esc(s.status)})<br>ID ${r.id.slice(0,8)}. ${t("Notified","জানানো হয়েছে")}: ${s.notified}, ${t("responses","সাড়া")}: ${s.responses}<br>`+
-  s.accepted.map(d=>`${esc(d.name)}: <a href="tel:${esc(d.phone)}">${esc(d.phone)}</a> (${d.distance_km} km)<br>`).join("")+
-  (["open","accepted"].includes(s.status)?btn("more",r.id,t("Notify more donors","আরও দাতাকে জানান"))+btn("cancel",r.id,t("Cancel request","বাতিল করুন")):"")+`</div>`}
+  s.accepted.map(d=>`${esc(d.name)}: <a href="tel:${esc(d.phone)}">${esc(d.phone)}</a> (${d.distance_km} km) · ${t("Confirmed donations","নিশ্চিত রক্তদান")}: ${d.count}<br>`+(d.donated?t("Donation received ✓","রক্ত পাওয়া গেছে ✓")+"<br>":`<button data-a="done" data-id="${r.id}" data-d="${esc(d.id)}">${t("Donation received","রক্ত পেয়েছি")}</button><br>`)).join("")+
+  (s.accepted.length?t("Blood will be tested at the hospital.","হাসপাতালে রক্ত পরীক্ষা করা হবে।")+"<br>":"")+
+  (["open","accepted"].includes(s.status)?btn("more",r.id,t("Notify more donors","আরও দাতাকে জানান"))+btn("cancel",r.id,t("Cancel request","বাতিল করুন")):"")+btn("report",r.id,t("Report a problem","সমস্যা জানান"))+`</div>`}
  $("#list").innerHTML=h||`<p>${t("No requests or alerts yet.","এখনও কোনো অনুরোধ নেই।")}</p>`}catch(x){say(x.message)}}
 
 if($("#list"))$("#list").onclick=async e=>{const {a,id}=e.target.dataset;if(!a)return;
+ if(a==="done"){if(!confirm(t("Confirm that this donor gave blood?","এই দাতা রক্ত দিয়েছেন?")))return;const {error}=await db.rpc("confirm_donation",{rid:id,p_donor:e.target.dataset.d});if(error)return say(error.message);say(t("Thank you. Donation recorded.","ধন্যবাদ। রক্তদান সংরক্ষিত।"));return load()}
+ if(a==="report"){const why=prompt(t("What is wrong? (at least 5 characters)","কী সমস্যা? (কমপক্ষে ৫ অক্ষর)"));if(!why)return;const {error}=await db.rpc("report_request",{rid:id,why});return say(error?error.message:t("Report sent.","রিপোর্ট পাঠানো হয়েছে।"))}
  try{if(a==="yes"||a==="no")await run(db.rpc("respond_to_request",{rid:id,accept:a==="yes"}));
  else{const n=await run(db.rpc(a==="more"?"notify_more":"cancel_request",{rid:id}));if(a==="more")say(n+t(" more donors notified in the app."," জন দাতাকে জানানো হয়েছে।"))}
  load()}catch(x){}};

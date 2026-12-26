@@ -2,13 +2,15 @@ var H="Dhaka Medical College Hospital|Shahbag;Bangabandhu Sheikh Mujib Medical U
 (()=>{const sel=$("#hosp");if(!sel)return;
 sel.innerHTML='<option value="">Choose a hospital</option><option value="other">Other (not in this list)</option>'+H.map(h=>`<option>${esc(h[0])}</option>`).join("");
 const area=$("#fReq select[name=place]"),other=$("#other");let map,mark;
-function move(lat,lng,zoom){window.pin=[lat,lng];if(map){mark.setLatLng(window.pin);map.setView(window.pin,zoom||map.getZoom())}}
+function move(lat,lng,zoom){window.pin=[lat,lng];if(map){mark.setLngLat([lng,lat]);map.easeTo({center:[lng,lat],zoom:zoom||map.getZoom()})}}
 function byArea(){const p=P[area.value];window.pinned=false;move(p[2],p[3],15)}
-if(window.L){map=L.map("map",{scrollWheelZoom:false});L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);
- map.setView([23.78,90.4],12);mark=L.marker([23.78,90.4],{draggable:true,icon:L.divIcon({className:"pin",iconSize:[26,26],iconAnchor:[13,31]})}).addTo(map);
- const set=ll=>{if(ll.lat<23.5||ll.lat>24.1||ll.lng<90||ll.lng>90.7){mark.setLatLng(window.pin);return say("Please choose a place in Dhaka.")}window.pinned=true;move(ll.lat,ll.lng)};
- map.on("click",e=>set(e.latlng));mark.on("dragend",()=>set(mark.getLatLng()));setTimeout(()=>map.invalidateSize(),300)}
-else $("#map").textContent="The map could not load. Check your internet and reload the page.";
+if(window.maplibregl){try{
+ map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:[90.4,23.78],zoom:11,dragRotate:false,pitchWithRotate:false});
+ map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.NavigationControl({showCompass:false}),"bottom-right");map.addControl(new maplibregl.FullscreenControl(),"top-right");
+ mark=new maplibregl.Marker({draggable:true,color:"#C62828"}).setLngLat([90.4,23.78]).addTo(map);
+ const set=ll=>{if(ll.lat<23.5||ll.lat>24.1||ll.lng<90||ll.lng>90.7){mark.setLngLat([window.pin[1],window.pin[0]]);return say("Please choose a place in Dhaka.")}window.pinned=true;move(ll.lat,ll.lng)};
+ map.on("click",e=>set(e.lngLat));mark.on("dragend",()=>set(mark.getLngLat()))}catch(e){map=null}}
+if(!map)$("#map").textContent="The map could not load. Reload the page or use another browser.";
 area.onchange=byArea;byArea();
 sel.onchange=()=>{const o=sel.value==="other";$("#otherBox").hidden=!o;other.required=o;const h=H.find(x=>x[0]===sel.value);if(h){area.value=P.findIndex(p=>p[0]===h[1])}byArea()};
 $("#gps").onclick=()=>{if(!navigator.geolocation)return say("Location is not available.");navigator.geolocation.getCurrentPosition(x=>{const {latitude:a,longitude:b}=x.coords;if(a<23.5||a>24.1||b<90||b>90.7)return say("You appear to be outside Dhaka.");window.pinned=true;move(a,b,17)},()=>say("Could not get your location. Tap the map instead."))};

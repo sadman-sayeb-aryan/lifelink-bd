@@ -56,4 +56,4 @@ button.link{background:none;border:0;color:var(--mute);text-decoration:underline
  .groups button{font-size:19px;padding:12px 0}
 }
 
-#map{height:280px;border-radius:12px;position:relative;z-index:0;isolation:isolate}.pin{background:#C62828;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 3px 8px #0006}
+#map{height:380px;border-radius:16px;overflow:hidden;position:relative;z-index:0;box-shadow:0 8px 24px #0002;color:var(--mute)}

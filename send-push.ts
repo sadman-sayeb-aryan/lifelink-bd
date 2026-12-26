@@ -5,6 +5,9 @@ const env = (k: string) => Deno.env.get(k)!;
 webpush.setVapidDetails("mailto:sadmansayebaryan@gmail.com", env("VAPID_PUBLIC"), env("VAPID_PRIVATE"));
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
 const TEXT: Record<string, string[]> = {
+  donor_on_way: ["A donor is on the way", "একজন দাতা আসছেন"],
+  donor_arrived: ["A donor has arrived", "একজন দাতা পৌঁছেছেন"],
+  can_donate_again: ["You can donate blood again", "আপনি আবার রক্ত দিতে পারেন"],
   blood_needed: ["Blood needed near you", "আপনার কাছে রক্ত প্রয়োজন"],
   donor_accepted: ["A donor accepted", "একজন দাতা রাজি হয়েছেন"],
   donor_withdrew: ["A donor withdrew", "একজন দাতা সরে গেছেন"],

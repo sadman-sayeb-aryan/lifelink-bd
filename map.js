@@ -9,7 +9,32 @@ if(window.maplibregl){try{
  map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.NavigationControl({showCompass:false}),"bottom-right");map.addControl(new maplibregl.FullscreenControl(),"top-right");
  mark=new maplibregl.Marker({draggable:true,color:"#C62828"}).setLngLat([90.4,23.78]).addTo(map);
  const set=ll=>{if(ll.lat<23.5||ll.lat>24.1||ll.lng<90||ll.lng>90.7){mark.setLngLat([window.pin[1],window.pin[0]]);return say("Please choose a place in Dhaka.")}window.pinned=true;move(ll.lat,ll.lng)};
- map.on("click",e=>set(e.lngLat));mark.on("dragend",()=>set(mark.getLngLat()))}catch(e){map=null}}
+ const pop=new maplibregl.Popup({offset:14,closeButton:false});
+ map.addControl(new maplibregl.ScaleControl(),"bottom-left");
+ map.on("load",()=>{
+  for(const l of map.getStyle().layers){const k=l["source-layer"],id=l.id;try{
+   if(l.type==="fill"&&k==="water")map.setPaintProperty(id,"fill-color","#62c4f5");
+   if(l.type==="fill"&&(k==="park"||/grass|wood|park/.test(id)))map.setPaintProperty(id,"fill-color","#9fe08a");
+   if(l.type==="line"&&k==="transportation"&&!/casing|rail|path/.test(id)){
+    if(/motorway|trunk|primary/.test(id))map.setPaintProperty(id,"line-color","#ff9f43");
+    else if(/secondary|tertiary/.test(id))map.setPaintProperty(id,"line-color","#ffd43b")}
+  }catch(e){}}
+  const src=Object.keys(map.getStyle().sources).find(n=>map.getStyle().sources[n].type==="vector");
+  const base={source:src,"source-layer":"poi",filter:["==",["get","class"],"hospital"]};
+  map.addLayer({...base,id:"hosp-dot",type:"circle",paint:{"circle-radius":9,"circle-color":"#C62828","circle-stroke-width":3,"circle-stroke-color":"#fff"}});
+  map.addLayer({...base,id:"hosp-plus",type:"symbol",layout:{"text-field":"+","text-font":["Noto Sans Bold"],"text-size":16,"text-allow-overlap":true},paint:{"text-color":"#fff"}});
+  map.on("mouseenter","hosp-dot",()=>map.getCanvas().style.cursor="pointer");
+  map.on("mouseleave","hosp-dot",()=>map.getCanvas().style.cursor="")});
+ map.on("click",e=>{
+  const f=map.getLayer("hosp-dot")&&map.queryRenderedFeatures(e.point,{layers:["hosp-dot","hosp-plus"]})[0];
+  if(!f){pop.remove();return set(e.lngLat)}
+  const [lng,lat]=f.geometry.coordinates,name=f.properties["name:latin"]||f.properties.name;
+  set({lat,lng});
+  if(!name||window.pin[0]!==lat)return;
+  const h=H.find(x=>x[0].toLowerCase()===name.toLowerCase());
+  sel.value=h?h[0]:"other";$("#otherBox").hidden=!!h;other.required=!h;other.value=h?"":name;
+  let near=0,best=1e9;P.forEach((p,i)=>{const d=(p[2]-lat)**2+(p[3]-lng)**2;if(d<best){best=d;near=i}});area.value=near;
+  pop.setLngLat([lng,lat]).setText(name).addTo(map);say("Selected: "+name)});mark.on("dragend",()=>set(mark.getLngLat()))}catch(e){map=null}}
 if(!map)$("#map").textContent="The map could not load. Reload the page or use another browser.";
 area.onchange=byArea;byArea();
 sel.onchange=()=>{const o=sel.value==="other";$("#otherBox").hidden=!o;other.required=o;const h=H.find(x=>x[0]===sel.value);if(h){area.value=P.findIndex(p=>p[0]===h[1])}byArea()};

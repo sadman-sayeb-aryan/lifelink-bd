@@ -67,7 +67,7 @@ async function load(){if(!user||!$("#list"))return;try{
   s.accepted.map(d=>`${esc(d.name)}: <a href="tel:${esc(d.phone)}">${esc(d.phone)}</a> (${d.distance_km} km) · ${t("Confirmed donations","নিশ্চিত রক্তদান")}: ${d.count}<br>`+(d.donated?t("Donation received ✓","রক্ত পাওয়া গেছে ✓")+"<br>":`<button data-a="done" data-id="${r.id}" data-d="${esc(d.id)}">${t("Donation received","রক্ত পেয়েছি")}</button><br>`)).join("")+
   (s.accepted.length?t("Blood will be tested at the hospital.","হাসপাতালে রক্ত পরীক্ষা করা হবে।")+"<br>":"")+
   (["open","accepted"].includes(s.status)?btn("more",r.id,t("Notify more donors","আরও দাতাকে জানান"))+btn("cancel",r.id,t("Cancel request","বাতিল করুন")):"")+btn("report",r.id,t("Report a problem","সমস্যা জানান"))+(["open","accepted"].includes(s.status)?share(r):"")+`</div>`}
- $("#list").innerHTML=h||`<p>${t("No requests or alerts yet.","এখনও কোনো অনুরোধ নেই।")}</p>`}catch(x){say(x.message)}}
+ $("#list").innerHTML=h||`<p>${t("No requests or alerts yet.","এখনও কোনো অনুরোধ নেই।")}</p>`}catch(x){say(x.message);$("#list").textContent="Could not load: "+x.message}}
 
 if($("#list"))$("#list").onclick=async e=>{const {a,id}=e.target.dataset;if(!a)return;
  if(a==="done"){if(!confirm(t("Confirm that this donor gave blood?","এই দাতা রক্ত দিয়েছেন?")))return;const {error}=await db.rpc("confirm_donation",{rid:id,p_donor:e.target.dataset.d});if(error)return say(error.message);say(t("Thank you. Donation recorded.","ধন্যবাদ। রক্তদান সংরক্ষিত।"));return load()}

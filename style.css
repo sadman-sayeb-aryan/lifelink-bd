@@ -57,3 +57,5 @@ button.link{background:none;border:0;color:var(--mute);text-decoration:underline
 }
 
 #map{height:380px;border-radius:16px;overflow:hidden;position:relative;z-index:0;box-shadow:0 8px 24px #0002;color:var(--mute)}
+
+[hidden]{display:none!important}

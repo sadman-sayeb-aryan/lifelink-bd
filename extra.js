@@ -1,4 +1,4 @@
-const VAPID_PUBLIC=""; // paste your PUBLIC key here
+const VAPID_PUBLIC="BPTm1HJAWFMAIycHZ6ng3iXaf2aydR9yf0XFBlFDgOgP29AyEp_zl7F5yyyW65AD-6Nuu6ejwgrAXHvk8WviMcY"; // public key
 const SITE=new URL("./",location.href).href;
 const ERR={DAILY_LIMIT:["You can send 3 requests in 24 hours. Please try later.","২৪ ঘণ্টায় ৩টি অনুরোধ করা যায়।"],DUPLICATE_REQUEST:["You already have this request open.","এই অনুরোধটি আগে থেকেই আছে।"],PHONE_NUMBER_REQUIRED:["Save your mobile number first.","আগে মোবাইল নম্বর দিন।"],INVALID_DATE:["Choose a future time within 30 days.","৩০ দিনের মধ্যে ভবিষ্যতের সময় দিন।"],NOT_ALLOWED_YET:["Wait 15 minutes before notifying more donors.","১৫ মিনিট পরে আবার চেষ্টা করুন।"],REQUEST_UNAVAILABLE:["This request is no longer available.","অনুরোধটি আর নেই।"],DONATION_ALREADY_RECORDED:["A recent donation is already recorded.","সাম্প্রতিক রক্তদান আগেই সংরক্ষিত।"],NOT_ALLOWED:["This action is not allowed.","এটি করা যাবে না।"]};
 const baseSay=say;say=m=>baseSay(ERR[m]?t(...ERR[m]):m);

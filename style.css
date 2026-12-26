@@ -58,3 +58,8 @@ header nav:not(.tabs){display:none}header{padding-top:calc(12px + env(safe-area-
 #msg{bottom:calc(88px + env(safe-area-inset-bottom))}footer{padding-bottom:120px}
 .home-hero{padding-top:24px;gap:28px}.acts .btn{flex:1}.finder{padding:22px 18px 40px;border-radius:24px 24px 72px 24px}.groups button{font-size:18px;min-height:58px}
 .banner{padding:28px 0 32px;border-radius:20px 20px 56px 20px}main form{padding:18px}main form button{width:100%}}
+@view-transition{navigation:auto}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}main>*{animation:rise .45s ease both}
+.skel{height:110px;margin:14px 0;border-radius:16px;background:var(--line);animation:pulse 1.2s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.4}}
+#dash,.auth form{margin-top:18px}#dash label{margin-bottom:8px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}@view-transition{navigation:none}}

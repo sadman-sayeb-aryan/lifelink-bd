@@ -41,8 +41,9 @@ const oe=new URLSearchParams(location.hash.slice(1)||location.search).get("error
 addEventListener("pageshow",()=>{if($("#google"))$("#google").disabled=false});
 form("#fPhone",async f=>{await run(db.from("contacts").upsert({user_id:user.id,phone:f.phone}));hasPhone=true;say(t("Number saved.","নম্বর সংরক্ষিত।"))});
 
-form("#fReq",async f=>{const p=P[f.place],g=group(f.group);
- await run(db.rpc("create_request",{p_abo:g.abo,p_rh:g.rh,p_component:f.component,p_units:+f.units,p_hospital:f.hospital,p_area:p[0],p_district:p[1],p_lat:p[2],p_lng:p[3],p_needed_by:new Date(f.when).toISOString()}));
+form("#fReq",async f=>{const p=P[f.place],g=group(f.group),other=f.hospital==="other",hospital=other?f.other.trim():f.hospital,at=window.pin||[p[2],p[3]];
+ if(other&&!window.pinned)return say(t("Tap the map to mark the hospital.","ম্যাপে হাসপাতাল চিহ্নিত করুন।"));
+ await run(db.rpc("create_request",{p_abo:g.abo,p_rh:g.rh,p_component:f.component,p_units:+f.units,p_hospital:hospital,p_area:p[0],p_district:p[1],p_lat:at[0],p_lng:at[1],p_needed_by:new Date(f.when).toISOString()}));
  say(t("Request saved. Check My activity for responses.","অনুরোধ সংরক্ষিত হয়েছে।"));load()});
 
 form("#fDonor",async f=>{const p=P[f.place];
@@ -57,8 +58,10 @@ async function load(){if(!user||!$("#list"))return;try{
  const own=await run(db.from("blood_requests").select("*").order("created_at",{ascending:false}).limit(5));
  const mine=await run(db.rpc("my_donations"));
  let h=mine?`<p><b>${t("Your confirmed donations","আপনার নিশ্চিত রক্তদান")}: ${mine}</b></p>`:"";
- for(const r of inc)h+=`<div class="item"><b>${esc(r.abo+r.rh)} · ${esc(r.hospital)}, ${esc(r.area)}</b><br>${r.units} ${t("units","ব্যাগ")}, ${new Date(r.needed_by).toLocaleString(bn?"bn-BD":"en-BD")}, ${r.distance_km} km<br>`+
-  (r.my_response==="declined"?t("You declined.","আপনি না বলেছেন।"):(r.my_response==="accepted"?t("You accepted. ","আপনি রাজি হয়েছেন। "):btn("yes",r.request_id,t("I’m available (shares my name and phone)","আমি রাজি (নাম ও ফোন শেয়ার হবে)")))+btn("no",r.request_id,t("Not available","পারব না")))+btn("report",r.request_id,t("Report","রিপোর্ট"))+`</div>`;
+ for(const r of inc){let q=encodeURIComponent(r.hospital+", "+r.area+", Dhaka");
+  if(typeof H!=="undefined"&&!H.some(x=>x[0]===r.hospital)){const {data}=await db.rpc("request_pin",{rid:r.request_id});if(data)q=data.lat+","+data.lng}
+  h+=`<div class="item"><b>${esc(r.abo+r.rh)} · ${esc(r.hospital)}, ${esc(r.area)}</b><br>${r.units} ${t("units","ব্যাগ")}, ${new Date(r.needed_by).toLocaleString(bn?"bn-BD":"en-BD")}, ${r.distance_km} km<br>`+
+  (r.my_response==="declined"?t("You declined.","আপনি না বলেছেন।"):(r.my_response==="accepted"?t("You accepted. ","আপনি রাজি হয়েছেন। "):btn("yes",r.request_id,t("I’m available (shares my name and phone)","আমি রাজি (নাম ও ফোন শেয়ার হবে)")))+btn("no",r.request_id,t("Not available","পারব না")))+btn("report",r.request_id,t("Report","রিপোর্ট"))+`<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${q}">${t("Get directions","দিকনির্দেশনা")}</a></div>`};
  for(const r of own){const s=await run(db.rpc("request_status",{rid:r.id}));
   h+=`<div class="item"><b>${esc(r.abo+r.rh)} · ${esc(r.hospital)}</b> (${esc(s.status)})<br>ID ${r.id.slice(0,8)}. ${t("Notified","জানানো হয়েছে")}: ${s.notified}, ${t("responses","সাড়া")}: ${s.responses}<br>`+
   s.accepted.map(d=>`${esc(d.name)}: <a href="tel:${esc(d.phone)}">${esc(d.phone)}</a> (${d.distance_km} km) · ${t("Confirmed donations","নিশ্চিত রক্তদান")}: ${d.count}<br>`+(d.donated?t("Donation received ✓","রক্ত পাওয়া গেছে ✓")+"<br>":`<button data-a="done" data-id="${r.id}" data-d="${esc(d.id)}">${t("Donation received","রক্ত পেয়েছি")}</button><br>`)).join("")+

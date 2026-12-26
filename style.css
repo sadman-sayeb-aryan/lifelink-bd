@@ -55,3 +55,5 @@ button.link{background:none;border:0;color:var(--mute);text-decoration:underline
  .hero{padding:32px 0 24px}.banner{padding:28px 0 32px;border-radius:0 0 0 32px}main form{padding:18px}main form button,.hero .btn{width:100%;text-align:center}
  .groups button{font-size:19px;padding:12px 0}
 }
+
+#map{height:280px;border-radius:12px;position:relative;z-index:0;isolation:isolate}.pin{background:#C62828;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 3px 8px #0006}

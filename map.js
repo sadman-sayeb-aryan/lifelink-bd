@@ -7,7 +7,8 @@ function byArea(){const p=P[area.value];window.pinned=false;move(p[2],p[3],15)}
 if(window.L){map=L.map("map",{scrollWheelZoom:false});L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);
  map.setView([23.78,90.4],12);mark=L.marker([23.78,90.4],{draggable:true,icon:L.divIcon({className:"pin",iconSize:[26,26],iconAnchor:[13,31]})}).addTo(map);
  const set=ll=>{if(ll.lat<23.5||ll.lat>24.1||ll.lng<90||ll.lng>90.7){mark.setLatLng(window.pin);return say("Please choose a place in Dhaka.")}window.pinned=true;move(ll.lat,ll.lng)};
- map.on("click",e=>set(e.latlng));mark.on("dragend",()=>set(mark.getLatLng()))}
+ map.on("click",e=>set(e.latlng));mark.on("dragend",()=>set(mark.getLatLng()));setTimeout(()=>map.invalidateSize(),300)}
+else $("#map").textContent="The map could not load. Check your internet and reload the page.";
 area.onchange=byArea;byArea();
 sel.onchange=()=>{const o=sel.value==="other";$("#otherBox").hidden=!o;other.required=o;const h=H.find(x=>x[0]===sel.value);if(h){area.value=P.findIndex(p=>p[0]===h[1])}byArea()};
 $("#gps").onclick=()=>{if(!navigator.geolocation)return say("Location is not available.");navigator.geolocation.getCurrentPosition(x=>{const {latitude:a,longitude:b}=x.coords;if(a<23.5||a>24.1||b<90||b>90.7)return say("You appear to be outside Dhaka.");window.pinned=true;move(a,b,17)},()=>say("Could not get your location. Tap the map instead."))};

@@ -1,0 +1,28 @@
+// Supabase Edge Function "send-push" (JWT verification OFF; protected by HOOK_SECRET)
+import webpush from "npm:web-push@3.6.7";
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+const env = (k: string) => Deno.env.get(k)!;
+webpush.setVapidDetails("mailto:sadmansayebaryan@gmail.com", env("VAPID_PUBLIC"), env("VAPID_PRIVATE"));
+const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
+const TEXT: Record<string, string[]> = {
+  blood_needed: ["Blood needed near you", "আপনার কাছে রক্ত প্রয়োজন"],
+  donor_accepted: ["A donor accepted", "একজন দাতা রাজি হয়েছেন"],
+  donor_withdrew: ["A donor withdrew", "একজন দাতা সরে গেছেন"],
+  request_cancelled: ["A request was cancelled", "একটি অনুরোধ বাতিল হয়েছে"],
+};
+Deno.serve(async (req) => {
+  const secret = Deno.env.get("HOOK_SECRET");
+  if (!secret || req.headers.get("x-hook-secret") !== secret) return new Response("no", { status: 401 });
+  const { record } = await req.json();
+  const { data } = await db.from("push_subs").select("*").eq("user_id", record.user_id);
+  await Promise.all((data ?? []).map(async (s) => {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+        JSON.stringify({ body: TEXT[record.kind]?.[s.lang === "bn" ? 1 : 0] }), { urgency: "high", TTL: 3600 });
+    } catch (e) {
+      const code = (e as { statusCode?: number }).statusCode;
+      if (code === 404 || code === 410) await db.from("push_subs").delete().eq("endpoint", s.endpoint);
+    }
+  }));
+  return new Response("ok");
+});

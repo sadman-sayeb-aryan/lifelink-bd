@@ -66,7 +66,7 @@ async function load(){if(!user||!$("#list"))return;try{
   h+=`<div class="item"><b>${esc(r.abo+r.rh)} · ${esc(r.hospital)}</b> (${esc(s.status)})<br>ID ${r.id.slice(0,8)}. ${t("Notified","জানানো হয়েছে")}: ${s.notified}, ${t("responses","সাড়া")}: ${s.responses}<br>`+
   s.accepted.map(d=>`${esc(d.name)}: <a href="tel:${esc(d.phone)}">${esc(d.phone)}</a> (${d.distance_km} km) · ${t("Confirmed donations","নিশ্চিত রক্তদান")}: ${d.count}<br>`+(d.donated?t("Donation received ✓","রক্ত পাওয়া গেছে ✓")+"<br>":`<button data-a="done" data-id="${r.id}" data-d="${esc(d.id)}">${t("Donation received","রক্ত পেয়েছি")}</button><br>`)).join("")+
   (s.accepted.length?t("Blood will be tested at the hospital.","হাসপাতালে রক্ত পরীক্ষা করা হবে।")+"<br>":"")+
-  (["open","accepted"].includes(s.status)?btn("more",r.id,t("Notify more donors","আরও দাতাকে জানান"))+btn("cancel",r.id,t("Cancel request","বাতিল করুন")):"")+btn("report",r.id,t("Report a problem","সমস্যা জানান"))+`</div>`}
+  (["open","accepted"].includes(s.status)?btn("more",r.id,t("Notify more donors","আরও দাতাকে জানান"))+btn("cancel",r.id,t("Cancel request","বাতিল করুন")):"")+btn("report",r.id,t("Report a problem","সমস্যা জানান"))+(["open","accepted"].includes(s.status)?share(r):"")+`</div>`}
  $("#list").innerHTML=h||`<p>${t("No requests or alerts yet.","এখনও কোনো অনুরোধ নেই।")}</p>`}catch(x){say(x.message)}}
 
 if($("#list"))$("#list").onclick=async e=>{const {a,id}=e.target.dataset;if(!a)return;

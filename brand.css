@@ -1,5 +1,4 @@
 :root{--red:#C81932;--accent:#E63950;--deep:#8F1025;--soft:#FFF1F2;--card:#fff;--ink:#171923;--mute:#5d6170;--bg:#F7F7F8;--line:#e8e4e6;--green:#168653}
-@media(prefers-color-scheme:dark){:root{--card:#1f181a;--ink:#f5eff0;--mute:#b9adb0;--bg:#141012;--line:#3a2d31;--soft:#32171d;--red:#d9243f}}
 body{background:var(--bg);color:var(--ink)}
 header.w{max-width:none;background:var(--card);border-bottom:1px solid var(--line);border-top:4px solid var(--red);padding-inline:max(20px,calc((100% - 1180px)/2))}
 header b{color:var(--red)!important}header nav a{padding:6px 12px;border-radius:8px;background:none}header nav a:hover,header nav a[aria-current]{background:var(--soft);color:var(--red)}
@@ -22,7 +21,6 @@ footer.w{max-width:none;background:var(--card);border-top:4px solid var(--red);p
 [data-page=account] .banner{display:none}[data-page=account] main{min-height:65vh;display:grid;align-content:center}[data-page=account] main form{box-shadow:none}
 /* reading pages */
 [data-page=privacy] main,[data-page=terms] main,[data-page=about] main{max-width:760px}[data-page=privacy] section h2{color:var(--deep);font-size:20px;margin-top:28px}
-@media(prefers-color-scheme:dark){[data-page=privacy] section h2{color:var(--accent)}}
 /* search: filters beside results */
 @media(min-width:900px){#sf{grid-template-columns:1fr!important;align-self:start}[data-page=search] main section{display:grid;grid-template-columns:300px 1fr;gap:0 24px;align-items:start}[data-page=search] main section>h1,[data-page=search] main section>p{grid-column:1/-1}
 /* dashboard sidebar */
@@ -32,7 +30,6 @@ body.dash main{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;m
 [data-page=check] main{max-width:640px;margin-block:32px;background:var(--card);border-top:4px solid var(--red);border-radius:16px;padding-block:24px}
 /* warm, light theme */
 :root{--red:#C3142D;--accent:#E8475C;--deep:#6E0D20;--soft:#FDE8EA;--bg:#FFF9F7;--ink:#2A1217;--mute:#6f585d;--line:#F1DEDF}
-@media(prefers-color-scheme:dark){:root{--red:#d9243f;--deep:#ffc9cf;--soft:#35171d;--bg:#160f11;--ink:#f7ecee;--mute:#bfaeb1;--line:#3d2a2f}}
 header.w{border-top:0}.banner,.h .h-hero{background:var(--soft);color:var(--ink);border:0;border-radius:0 0 36px 36px}
 .banner h1,.h-hero h1{color:var(--deep)}.banner p,.h-tag{color:var(--mute)}.h-hero h3{color:var(--red)}
 .h .h-hero .btn{background:var(--red);color:#fff;border-color:var(--red)}.h .h-hero .ghost{background:var(--card);color:var(--red)}
@@ -48,3 +45,16 @@ header.w{border-top:0}.banner,.h .h-hero{background:var(--soft);color:var(--ink)
 .auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:20px 24px 0;padding:4px;background:var(--soft);border-radius:12px}
 .auth-tabs button{background:none;border:0;color:var(--mute);min-height:42px}.auth-tabs button:hover{background:#fff6;box-shadow:none;transform:none}.auth-tabs button[aria-selected=true]{background:var(--card);color:var(--red);box-shadow:0 2px 8px #0001}
 [data-page=account] #fMail{display:grid;gap:14px;padding:20px 24px 24px}#fMail .show{display:flex;gap:8px;align-items:center;font-weight:400}#fMail .show input{width:18px!important;min-height:18px}
+/* light and dark mode */
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--card:#22181b;--ink:#fbf3f4;--mute:#c9b8bb;--bg:#140e10;--line:#432e34;--soft:#38181f;--red:#d9243f;--deep:#ffd3d8;--accent:#ff6b7d}
+[data-theme=dark] header b,[data-theme=dark] footer a,[data-theme=dark] header nav a[aria-current],[data-theme=dark] .tabs a[aria-current],[data-theme=dark] .h-hero h3,[data-theme=dark] .side-nav a[aria-current]{color:#ff8593!important}
+[data-theme=dark] .h-art g{fill:#f3d7da}
+/* bright white buttons */
+button,.btn{color:#fff;font-weight:700}
+button.alt,.btn.line,.h .h-hero .ghost,#theme,#lang{background:#fff;color:#b0102a;border:1.5px solid #e7b9bf}
+button.alt:hover,.btn.line:hover,.h .h-hero .ghost:hover,#theme:hover,#lang:hover{background:#fff;border-color:#b0102a}
+#theme{display:grid;place-items:center;width:48px;padding:0}header #theme{margin-left:auto}header #theme~#bell{margin-left:0}
+@media(max-width:600px){header.w{flex-wrap:nowrap;gap:8px;padding-inline:14px}header b{font-size:18px}
+ header>a[href="search.html"]{font-size:0!important;margin-left:auto;padding:8px;text-decoration:none}header>a[href="search.html"]:before{content:"";display:block;width:14px;height:14px;border:2.500px solid var(--ink);border-radius:50%;box-shadow:5px 5px 0 -3.500px var(--ink)}
+ header #theme,header #bell{margin-left:0}#theme{width:42px;min-height:42px}#lang{min-height:42px;padding:6px 10px}#bell{padding:6px}}

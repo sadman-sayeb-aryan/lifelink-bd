@@ -12,11 +12,11 @@ document.head.append(el("style",{textContent:`#ll-w{position:fixed;right:12px;bo
 const log=el("div",{id:"ll-log",role:"log",ariaLive:"polite"}),lang=el("select",{ariaLabel:"Language"},...[["auto","Auto"],["en","English"],["bn","বাংলা"]].map(([v,t])=>new Option(t,v)));
 const input=el("input",{maxLength:600,placeholder:"Ask / প্রশ্ন করুন",ariaLabel:"Your question"}),form=el("form",{},input,el("button",{textContent:"Send"}));
 const btn=(t,f)=>el("button",{type:"button",textContent:t,onclick:f});
-const box=el("section",{id:"ll",hidden:true,ariaLabel:"LifeLink AI"},el("header",{},el("img",{src:"logo.svg",alt:""}),el("b",{textContent:"LifeLink AI"}),lang,btn("Clear",()=>{chat=[];save();draw()}),btn("Support",support),btn("–",toggle)),log,el("small",{textContent:"AI can be wrong. Don’t share personal or medical details; free AI providers may use messages. Emergency: 999."}),form);
+const box=el("section",{id:"ll",hidden:true,ariaLabel:"LifeLink AI"},el("header",{},el("img",{src:"logo.svg",alt:""}),el("b",{textContent:"LifeLink AI"}),lang,btn("Clear",()=>{chat=[];save();draw()}),btn("Support",support),btn("✕ Exit",toggle)),log,el("small",{textContent:"AI can be wrong. Don’t share personal or medical details; free AI providers may use messages. Emergency: 999."}),form);
 const fab=el("button",{id:"ll-b",type:"button",textContent:"AI",ariaLabel:"Ask LifeLink AI (drag to move)"});
-const mini=el("button",{id:"ll-n",type:"button",textContent:"–",ariaLabel:"Minimize AI button"}),wrap=el("div",{id:"ll-w"},fab,mini);document.body.append(box,wrap);
+const mini=el("button",{id:"ll-n",type:"button",textContent:"–",ariaLabel:"Minimize AI button"}),wrap=el("div",{id:"ll-w"},fab);document.body.append(box,wrap);
 let pos={};try{pos=JSON.parse(localStorage.llpos||"{}")}catch{}
-const keep=()=>{try{localStorage.llpos=JSON.stringify(pos)}catch{}};
+delete pos.min;const keep=()=>{try{localStorage.llpos=JSON.stringify(pos)}catch{}};
 function place(){wrap.classList.toggle("min",!!pos.min);if(pos.y==null)return;
  wrap.style.bottom="auto";wrap.style.right="auto";
  wrap.style.top=Math.max(10,Math.min(pos.y,innerHeight-64))+"px";
@@ -26,7 +26,6 @@ fab.onpointerdown=e=>{const r=wrap.getBoundingClientRect();start={x:e.clientX,y:
 fab.onpointermove=e=>{if(!start)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.hypot(dx,dy)>6)moved=true;if(moved){pos.x=start.l+dx;pos.y=start.t+dy;place()}};
 fab.onpointerup=fab.onpointercancel=()=>{start=null;keep()};
 fab.onclick=()=>{if(moved){moved=false;return}if(pos.min){pos.min=false;keep();place()}else toggle()};
-mini.onclick=()=>{pos.min=true;keep();place()};
 addEventListener("resize",place);place();
 let chat=[],busy=false;try{chat=JSON.parse(sessionStorage.llchat||"[]")}catch{}
 const save=()=>{try{sessionStorage.llchat=JSON.stringify(chat.slice(-20))}catch{}};

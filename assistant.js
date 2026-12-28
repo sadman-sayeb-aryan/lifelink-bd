@@ -13,7 +13,8 @@ document.head.append(el("style",{textContent:`#ll-w{position:fixed;right:12px;bo
 #ll header b{color:#fff!important}#ll header b:before{display:none!important}
 #ll header select,#ll header button{width:auto!important;min-height:34px;height:34px;margin:0}
 #ll header #ll-x{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));width:42px!important;height:42px;border-radius:50%;font-size:20px;font-weight:800;padding:0}
-@media(max-width:600px){#ll{right:0;left:0;top:0;bottom:0;width:100%;height:100dvh;border-radius:0}#ll form{padding-bottom:calc(8px + env(safe-area-inset-bottom))}}`}));
+#ll input{font-size:16px!important}
+@media(max-width:600px){#ll{right:12px;bottom:calc(80px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 24px));height:min(440px,65dvh)}#ll header{padding-top:10px}#ll header #ll-x{top:10px}#ll.kb>small{display:none}#ll.kb header select,#ll.kb header button:not(#ll-x){display:none}#ll.kb header{min-height:60px}}`}));
 const log=el("div",{id:"ll-log",role:"log",ariaLive:"polite"}),lang=el("select",{ariaLabel:"Language"},...[["auto","Auto"],["en","English"],["bn","বাংলা"]].map(([v,t])=>new Option(t,v)));
 const input=el("input",{maxLength:600,placeholder:"Ask / প্রশ্ন করুন",ariaLabel:"Your question"}),form=el("form",{},input,el("button",{textContent:"Send"}));
 const btn=(t,f)=>el("button",{type:"button",textContent:t,onclick:f});
@@ -34,7 +35,15 @@ fab.onclick=()=>{if(moved){moved=false;return}if(pos.min){pos.min=false;keep();p
 addEventListener("resize",place);place();
 let chat=[],busy=false;try{chat=JSON.parse(sessionStorage.llchat||"[]")}catch{}
 const save=()=>{try{sessionStorage.llchat=JSON.stringify(chat.slice(-20))}catch{}};
-function toggle(){box.hidden=!box.hidden;wrap.hidden=!box.hidden;(box.hidden?fab:input).focus()}
+const vv=window.visualViewport;
+function fit(){const kb=!!vv&&document.activeElement===input&&innerHeight-vv.height*vv.scale>120||!!vv&&document.activeElement===input&&matchMedia("(pointer:coarse)").matches&&vv.height<520;
+ box.classList.toggle("kb",kb);
+ box.style.bottom=kb?Math.max(0,innerHeight-vv.height-vv.offsetTop)+6+"px":"";
+ box.style.height=kb?Math.min(440,vv.height-12)+"px":"";
+ if(kb)log.scrollTop=log.scrollHeight}
+vv?.addEventListener("resize",fit);vv?.addEventListener("scroll",fit);
+input.addEventListener("focus",()=>setTimeout(fit,300));input.addEventListener("blur",()=>setTimeout(fit,200));
+function toggle(){box.hidden=!box.hidden;wrap.hidden=!box.hidden;(box.hidden?fab:matchMedia("(pointer:coarse)").matches?box.querySelector("#ll-x"):input).focus();fit()}
 box.onkeydown=e=>{if(e.key==="Escape")toggle()};
 function bubble(m,i){const d=el("div",{className:"m"+(m.role==="user"?" u":"")});
  m.content.split(/(\[[a-z]+\.html\])/).forEach(p=>{const x=p.match(/^\[((index|about|account|activity|contact|donor|notifications|privacy|request|search|terms)\.html)\]$/);d.append(x?el("a",{href:x[1],textContent:x[2]}):p.replace(/\*\*/g,""))});

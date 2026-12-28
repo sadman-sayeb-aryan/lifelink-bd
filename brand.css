@@ -1,0 +1,32 @@
+:root{--red:#C81932;--accent:#E63950;--deep:#8F1025;--soft:#FFF1F2;--card:#fff;--ink:#171923;--mute:#5d6170;--bg:#F7F7F8;--line:#e8e4e6;--green:#168653}
+@media(prefers-color-scheme:dark){:root{--card:#1f181a;--ink:#f5eff0;--mute:#b9adb0;--bg:#141012;--line:#3a2d31;--soft:#32171d;--red:#d9243f}}
+body{background:var(--bg);color:var(--ink)}
+header.w{max-width:none;background:var(--card);border-bottom:1px solid var(--line);border-top:4px solid var(--red);padding-inline:max(20px,calc((100% - 1180px)/2))}
+header b{color:var(--red)!important}header nav a{padding:6px 12px;border-radius:8px;background:none}header nav a:hover,header nav a[aria-current]{background:var(--soft);color:var(--red)}
+button,.btn{background:var(--red);border-color:var(--red);color:#fff;border-radius:10px}button:hover,.btn:hover{background:var(--deep);box-shadow:0 8px 18px #8f102533}
+button:disabled{opacity:.5;cursor:wait;transform:none}button.alt,.btn.line{background:var(--card);color:var(--red);border:1px solid var(--red)}button.alt:hover,.btn.line:hover{background:var(--soft)}button.link{background:none;border:0;color:var(--mute);box-shadow:none}
+a{text-underline-offset:3px}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,select,textarea{border-radius:10px;background:var(--card);border-color:var(--line)}input:focus,select:focus{border-color:var(--red);box-shadow:0 0 0 4px #c8193222}input[type=checkbox],input[type=radio]{accent-color:var(--red)}
+.banner{background:var(--deep);border-radius:0;border-bottom:6px solid var(--accent);padding:36px 0}
+main form,.panel,.auth,.item,details,button.note{border-radius:16px;border-color:var(--line);box-shadow:0 6px 22px #1719230d}
+main form,.panel{border-top:4px solid var(--red)}.item{border:1px solid var(--line);border-left:4px solid var(--red);background:var(--card)}
+details{background:var(--card);border:1px solid var(--line);padding:14px 18px;margin:10px 0}
+.tag{background:var(--mute)}.tag.critical{background:var(--red)}.tag.urgent{background:#a65300}progress{width:100%;accent-color:var(--red)}
+#msg{border-left:5px solid var(--accent)}#list:empty,#notes:empty{min-height:90px;border-radius:16px;background:var(--soft)}
+#list>p,#notes>p,#sr>p{background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--mute)}
+footer.w{max-width:none;background:var(--card);border-top:4px solid var(--red);padding-inline:max(20px,calc((100% - 1180px)/2))}footer a{color:var(--red);font-weight:600}
+.tabs a[aria-current]{background:var(--soft);color:var(--red)}
+.h{--navy:#8F1025}.h-hero h3{color:#ffd0d5}.h-tag{color:#ffd0d5}.h .h-hero .btn{background:#fff;color:var(--deep);border-color:#fff}.h .h-hero .ghost{background:transparent;color:#fff}
+.h-compat{background:var(--deep)}.h .h-join{background:var(--red)}.h-soft{background:var(--soft)}
+/* focused sign-in */
+[data-page=account] .banner{display:none}[data-page=account] main{min-height:65vh;display:grid;align-content:center}[data-page=account] main form{box-shadow:none}
+/* reading pages */
+[data-page=privacy] main,[data-page=terms] main,[data-page=about] main{max-width:760px}[data-page=privacy] section h2{color:var(--deep);font-size:20px;margin-top:28px}
+@media(prefers-color-scheme:dark){[data-page=privacy] section h2{color:var(--accent)}}
+/* search: filters beside results */
+@media(min-width:900px){#sf{grid-template-columns:1fr!important;align-self:start}[data-page=search] main section{display:grid;grid-template-columns:300px 1fr;gap:0 24px;align-items:start}[data-page=search] main section>h1,[data-page=search] main section>p{grid-column:1/-1}
+/* dashboard sidebar */
+body.dash main{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;max-width:1180px;align-items:start}body.dash main>*{grid-column:2}body.dash main>.side-nav{grid-column:1;grid-row:1/span 9;position:sticky;top:20px}}
+.side-nav{display:none}@media(min-width:900px){.side-nav{display:grid;gap:4px;margin-top:44px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}.side-nav a{padding:11px 14px;border-radius:10px;text-decoration:none;font-weight:600}.side-nav a:hover,.side-nav a[aria-current]{background:var(--soft);color:var(--red)}}
+[data-page=terms] main h1{display:none}[data-page=notifications] main h1,[data-page=notifications] main h2{margin:12px 0}
+[data-page=check] main{max-width:640px;margin-block:32px;background:var(--card);border-top:4px solid var(--red);border-radius:16px;padding-block:24px}

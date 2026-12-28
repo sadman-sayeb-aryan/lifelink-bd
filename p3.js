@@ -6,7 +6,7 @@ if(map){map.insertAdjacentHTML("beforebegin",`<label>${T("Hospital address (opti
 const list=$i("list");
 if(list)new MutationObserver(()=>list.querySelectorAll(".item:not([data-h])").forEach(async c=>{const b=c.querySelector("[data-a][data-id]");if(!b)return;c.dataset.h=1;
  const {data:x}=await db.rpc("request_detail",{rid:b.dataset.id});if(!x)return;const d=document.createElement("details");
- d.innerHTML=`<summary>${T("Details and history","বিবরণ ও ইতিহাস")}</summary>${x.address?`<p>${esc(x.address)}</p>`:""}${(x.events||[]).map(e=>`<div>${EV[e.event]||esc(e.event)} · <small>${new Date(e.at).toLocaleString()}</small></div>`).join("")}`;
+ d.innerHTML=`<summary>${T("Details","বিবরণ")}</summary>${x.address?`<p>${esc(x.address)}</p>`:""}`;
  (x.accepted||[]).forEach(p=>{const f=document.createElement("button");f.type="button";f.className="alt";f.textContent=T("Did not work out with ","যোগাযোগ ব্যর্থ: ")+p.name;
   f.onclick=async()=>{if(!confirm(f.textContent+"?"))return;const {error}=await db.rpc("fail_coordination",{rid:b.dataset.id,p_donor:p.id});if(error)return say(error.message);$i("refresh").click()};d.append(f)});
  c.append(d)})).observe(list,{childList:true});

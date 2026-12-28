@@ -1,6 +1,15 @@
 (()=>{const $=s=>document.querySelector(s),B=(e,b)=>typeof bn!=="undefined"&&bn?b:e;
 const make=(tag,cls,text)=>Object.assign(document.createElement(tag),{className:cls||"",textContent:text||""});
 document.head.insertAdjacentHTML("beforeend",`<style>
+header.w>b{margin-right:auto!important;order:-2;min-width:0}header.w>nav{order:-1}
+header.w>a[href="search.html"],header.w>#bell,header.w>#theme,header.w>#lang{box-sizing:border-box;height:40px!important;min-height:40px!important;margin:0!important;padding:0!important;display:flex!important;align-items:center;justify-content:center;flex:none;border-radius:12px;border:1.5px solid #e7b9bf;background:#fff;color:#b0102a;line-height:1}
+header.w>a[href="search.html"],header.w>#bell,header.w>#theme{width:40px!important}
+header.w>a[href="search.html"]{order:1}header.w>#bell{order:2}header.w>#theme{order:3}header.w>#lang{order:4;width:auto!important;min-width:56px;padding:0 10px!important;font-size:13px}
+header.w>a[href="search.html"]:before{width:20px!important;height:20px!important;border:0!important;border-radius:0!important;box-shadow:none!important;transform:none!important;background:currentColor!important;-webkit-mask:var(--mag) center/contain no-repeat;mask:var(--mag) center/contain no-repeat}
+header.w>a[href="search.html"]:after{content:none!important}header.w svg{width:20px;height:20px;display:block}
+:root{--mag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E")}
+.member>.pf-links{display:flex!important;flex-direction:column;align-items:stretch;gap:8px}
+.member>.pf-links>a{display:block!important;width:100%!important;box-sizing:border-box;margin:0!important;text-align:left!important;padding:12px 14px}
 #xmap{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;z-index:9;width:auto;padding:10px 16px;background:#C81932;color:#fff;border:0;border-radius:24px}
 .member>*,#dash>.item,#fProf{background:var(--card,#fff);border:1px solid #e6395033;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 4px 14px #8f102512}
 .member label,#fProf label{display:block;font-weight:600;font-size:14px;margin-bottom:10px}.member input:not([type=file]),#fProf input{width:100%;box-sizing:border-box;margin-top:4px}

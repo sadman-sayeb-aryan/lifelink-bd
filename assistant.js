@@ -14,6 +14,9 @@ document.head.append(el("style",{textContent:`#ll-w{position:fixed;right:12px;bo
 #ll header select,#ll header button{width:auto!important;min-height:34px;height:34px;margin:0}
 #ll header #ll-x{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));width:42px!important;height:42px;border-radius:50%;font-size:20px;font-weight:800;padding:0}
 #ll input{font-size:16px!important}
+#ll,#ll *{box-sizing:border-box}#ll{margin:0;padding:0}#ll-log{min-height:0}
+#ll>small{flex:none;display:block;width:100%;margin:0;padding:6px 14px;font-size:11px;line-height:1.35;text-align:center;white-space:normal;overflow-wrap:anywhere;border-top:1px solid #e6395033}
+#ll form{flex:none;width:100%}#ll form button{flex:none}
 @media(max-width:600px){#ll{right:12px;bottom:calc(80px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 24px));height:min(440px,65dvh)}#ll header{padding-top:10px}#ll header #ll-x{top:10px}#ll.kb>small{display:none}#ll.kb header select,#ll.kb header button:not(#ll-x){display:none}#ll.kb header{min-height:60px}}`}));
 const log=el("div",{id:"ll-log",role:"log",ariaLive:"polite"}),lang=el("select",{ariaLabel:"Language"},...[["auto","Auto"],["en","English"],["bn","বাংলা"]].map(([v,t])=>new Option(t,v)));
 const input=el("input",{maxLength:600,placeholder:"Ask / প্রশ্ন করুন",ariaLabel:"Your question"}),form=el("form",{},input,el("button",{textContent:"Send"}));

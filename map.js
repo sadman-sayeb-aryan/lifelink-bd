@@ -37,6 +37,6 @@ if(window.maplibregl){try{
   pop.setLngLat([lng,lat]).setText(name).addTo(map);say("Selected: "+name)});mark.on("dragend",()=>set(mark.getLngLat()))}catch(e){map=null}}
 if(!map)$("#map").textContent="The map could not load. Reload the page or use another browser.";
 area.onchange=byArea;byArea();
-sel.onchange=()=>{const o=sel.value==="other";$("#otherBox").hidden=!o;other.required=o;const h=H.find(x=>x[0]===sel.value);if(h){area.value=P.findIndex(p=>p[0]===h[1])}byArea()};
+sel.onchange=()=>{const o=sel.value==="other";$("#otherBox").hidden=!o;other.required=o;const h=H.find(x=>x[0]===sel.value);if(h){area.value=P.findIndex(p=>p[0]===h[1])}byArea();const x=window.HP?.[sel.value];if(x){window.pinned=true;move(x[0],x[1],16)}};
 $("#gps").onclick=()=>{if(!navigator.geolocation)return say("Location is not available.");navigator.geolocation.getCurrentPosition(x=>{const {latitude:a,longitude:b}=x.coords;if(a<23.5||a>24.1||b<90||b>90.7)return say("You appear to be outside Dhaka.");window.pinned=true;move(a,b,17)},()=>say("Could not get your location. Tap the map instead."))};
 })();

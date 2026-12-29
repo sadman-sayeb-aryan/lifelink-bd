@@ -25,7 +25,8 @@ const bell=document.createElement("a");bell.href="notifications.html";bell.id="b
 document.getElementById("lang")?.before(bell);
 const K={blood_needed:["Compatible blood request","রক্তের অনুরোধ"],donor_accepted:["A donor accepted","দাতা রাজি"],donor_withdrew:["A donor withdrew","দাতা সরে গেছেন"],request_cancelled:["Request cancelled","অনুরোধ বাতিল"],request_updated:["Request updated","অনুরোধ হালনাগাদ"],request_fulfilled:["Request fulfilled","অনুরোধ পূরণ"],donor_on_way:["Donor on the way","দাতা আসছেন"],donor_arrived:["Donor arrived","দাতা পৌঁছেছেন"],can_donate_again:["Availability reminder","রক্তদানের স্মরণিকা"]};
 const box=document.getElementById("notes");
-async function refresh(){const {count}=await db.from("notifications").select("id",{count:"exact",head:true}).is("read_at",null);bell.querySelector("b").textContent=count||"";
+async function refresh(){const {count}=await db.from("notifications").select("id",{count:"exact",head:true}).is("read_at",null);bell.querySelector("b").textContent=count>99?"99+":count||"";
+ if(count!=null){document.title=(count?`(${count}) `:"")+document.title.replace(/^\(\d+\) /,"");(count?navigator.setAppBadge?.(count):navigator.clearAppBadge?.())?.catch(()=>{})}
  if(!box)return;const {data,error}=await db.from("notifications").select("*").order("created_at",{ascending:false}).limit(50);
  if(error){box.textContent=error.message;return}
  box.innerHTML=data.length?data.map(n=>`<button type="button" class="note ${n.read_at?"":"new"}" data-n="${n.id}">${T(...(K[n.kind]||[n.kind,n.kind]))}<small>${new Date(n.created_at).toLocaleString()}</small></button>`).join(""):`<p>${T("No notifications yet.","কোনো নোটিফিকেশন নেই।")}</p>`}

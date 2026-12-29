@@ -4,7 +4,7 @@ document.head.append(el("style",{textContent:`#ll-w{position:fixed;right:12px;bo
 #ll-w button{margin:0;padding:0;border:0;cursor:pointer;box-shadow:0 4px 14px #8f102566}
 #ll-b{width:54px;height:54px;border-radius:50%;background:#C81932;color:#fff;font-weight:800;touch-action:none}
 #ll-n{position:absolute;top:-8px;left:-8px;width:24px;height:24px;border-radius:50%;background:#fff;color:#8F1025}
-#ll-w.min{right:0}#ll-w.min #ll-b{width:22px;height:44px;border-radius:12px 0 0 12px;font-size:11px;opacity:.75}#ll-w.min #ll-n{display:none}
+#ll-w.min{right:0}#ll-w.min #ll-b{width:22px;height:44px;border-radius:12px 0 0 12px;font-size:9px;opacity:.75}#ll-w.min #ll-n{display:none}
 #ll{position:fixed;right:16px;bottom:80px;z-index:999;width:min(380px,calc(100vw - 32px));height:min(580px,calc(100dvh - 100px));display:flex;flex-direction:column;background:#FFF1F2;color:#171923;border-radius:18px;overflow:hidden;box-shadow:0 12px 40px #8f102555}#ll[hidden]{display:none}
 #ll header{background:#8F1025;color:#fff;padding:12px;display:flex;gap:8px;align-items:center}#ll header b{flex:1}#ll header img{width:28px;background:#fff;border-radius:50%}
 #ll-log{flex:1;overflow:auto;padding:12px}#ll .m{background:#fff;padding:9px 12px;border-radius:14px 14px 14px 3px;margin:0 30px 10px 0;white-space:pre-wrap}#ll .u{background:#C81932;color:#fff;margin:0 0 10px 30px}#ll small{display:block;opacity:.7}#ll a{color:#8F1025;text-decoration:underline}
@@ -22,7 +22,7 @@ const log=el("div",{id:"ll-log",role:"log",ariaLive:"polite"}),lang=el("select",
 const input=el("input",{maxLength:600,placeholder:"Ask / প্রশ্ন করুন",ariaLabel:"Your question"}),form=el("form",{},input,el("button",{textContent:"Send"}));
 const btn=(t,f)=>el("button",{type:"button",textContent:t,onclick:f});
 const box=el("section",{id:"ll",hidden:true,ariaLabel:"LifeLink AI"},el("header",{},el("img",{src:"logo.svg",alt:""}),el("b",{textContent:"LifeLink AI"}),lang,btn("Clear",()=>{chat=[];save();draw()}),btn("Support",support),Object.assign(btn("✕",toggle),{id:"ll-x",ariaLabel:"Exit assistant",title:"Exit"})),log,el("small",{textContent:"AI can be wrong. Don’t share personal or medical details; free AI providers may use messages. Emergency: 999."}),form);
-const fab=el("button",{id:"ll-b",type:"button",textContent:"AI",ariaLabel:"Ask LifeLink AI (drag to move)"});
+const fab=el("button",{id:"ll-b",type:"button",textContent:"24/7",ariaLabel:"Ask LifeLink AI (drag to move)"});
 const mini=el("button",{id:"ll-n",type:"button",textContent:"–",ariaLabel:"Minimize AI button"}),wrap=el("div",{id:"ll-w"},fab);document.body.append(box,wrap);
 let pos={};try{pos=JSON.parse(localStorage.llpos||"{}")}catch{}
 delete pos.min;const keep=()=>{try{localStorage.llpos=JSON.stringify(pos)}catch{}};

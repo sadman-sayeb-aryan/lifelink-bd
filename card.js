@@ -1,8 +1,6 @@
+(()=>{
 const el=document.getElementById('card'),pid=new URLSearchParams(location.search).get('id');
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-let timer;
-const say=t=>{const m=document.getElementById('msg');m.textContent=t;m.hidden=!t;clearTimeout(timer);if(t)timer=setTimeout(()=>say(''),2500)};
-say('');
 async function call(f,a){const{data,error}=await db.rpc(f,a);if(error){say(error.message);throw error}return data}
 const act=async(f,a)=>{await call(f,a);say('Saved');load()};
 async function load(){
@@ -36,3 +34,4 @@ async function load(){
   el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>act('review_donation',{rec:+b.dataset.r,ok:!!b.dataset.ok}))}
 }
 load();
+})();

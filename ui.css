@@ -12,3 +12,8 @@ header b:before{width:36px!important;height:36px!important;background:url(logo.s
 #bell{position:relative;margin-left:auto;padding:8px;color:var(--ink)}#bell b{position:absolute;top:0;right:0;background:#C62828;color:#fff;border-radius:20px;font-size:11px;padding:0 6px}#bell b:empty{display:none}
 .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 10px;border-radius:20px;background:#1f2a44;color:#fff;margin-bottom:6px}.tag.critical{background:#C62828}.tag.urgent{background:#b45309}
 button.note{display:grid;width:100%;text-align:left;background:var(--card);color:var(--ink);border-color:var(--line);margin:8px 0}button.note.new{border-left:5px solid #C62828}
+
+/* map controls: undo the global button styling */
+.maplibregl-ctrl-group button,.maplibregl-ctrl-group button:hover{width:36px;height:36px;min-height:0;padding:0;border:0;border-radius:6px;background-color:#fff;color:#222;box-shadow:none;font-weight:700}
+body:has(#radar) #ll-b{display:none}
+#rc{margin-right:8px}

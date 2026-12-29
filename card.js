@@ -1,6 +1,8 @@
 const el=document.getElementById('card'),pid=new URLSearchParams(location.search).get('id');
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const say=t=>document.getElementById('msg').textContent=t;
+let timer;
+const say=t=>{const m=document.getElementById('msg');m.textContent=t;m.hidden=!t;clearTimeout(timer);if(t)timer=setTimeout(()=>say(''),2500)};
+say('');
 async function call(f,a){const{data,error}=await db.rpc(f,a);if(error){say(error.message);throw error}return data}
 const act=async(f,a)=>{await call(f,a);say('Saved');load()};
 async function load(){
@@ -14,9 +16,9 @@ async function load(){
  ${n==null?'':`<p>Verified donations: <b>${n}</b>. Last: <b>${d.last||'none yet'}</b></p>`}`;
  if(d.mine){const p=d.privacy,done=[d.uid,d.area,d.last,d.state_at,n>0];
   out+=`<p>Profile ${Math.round((2+done.filter(Boolean).length)/7*100)}% complete. <a href="donor.html">Edit details and photo</a></p>
-  <h3>Availability</h3><p><button data-s="available">Available</button> <button class="alt" data-s="temp">Temporarily unavailable</button> <button class="alt" data-s="break">On break</button></p><label>Expected return (optional)<input type="date" id="back"></label>
-  <h3>Donation history</h3><ul>${d.records.map(r=>`<li>${r.donated_on}, ${h(r.place)}: ${r.status}${r.status==='pending'?` <button class="link" data-x="${r.id}">Cancel</button>`:''}</li>`).join('')||'<li>No submitted records.</li>'}</ul>
-  <form id="don"><label>Date<input type="date" name="d" required></label><label>Hospital or blood bank<input name="p" required minlength="3" maxlength="150"></label><button>Send for verification</button></form>
+  <h3>Availability</h3><p>${[['available','Available'],['temp','Temporarily unavailable'],['break','On break']].map(([k,t])=>`<button class="${k===(d.available?'available':d.state)?'':'alt'}" aria-pressed="${k===(d.available?'available':d.state)}" data-s="${k}">${t}</button>`).join(' ')}</p><label>Expected return (optional)<input type="date" id="back"></label>
+  <h3>Donation history</h3><ul>${d.records.map(r=>`<li>${r.donated_on}, ${h(r.place)}: ${r.status}${r.status==='pending'?` <button class="link" data-x="${r.id}">Cancel</button>`:''}</li>`).join('')||'<li>No donations yet. Confirmed donations appear here automatically.</li>'}</ul>
+  <details><summary>Add a donation made outside LifeLink BD</summary><form id="don"><label>Date<input type="date" name="d" required></label><label>Hospital or blood bank<input name="p" required minlength="3" maxlength="150"></label><button>Send for verification</button></form></details>
   <h3>Privacy</h3>${[['is_public','Anyone with my link can see my profile'],['show_photo','Show my photo'],['show_stats','Show my donation statistics'],['show_area','Show my area']].map(([k,t])=>`<label class="check"><input type="checkbox" data-k="${k}" ${p[k]?'checked':''}>${t}</label>`).join('')}`}
  if(d.mine?d.privacy.is_public:true){const u=location.origin+location.pathname+'?id='+d.public_id;
   out+=`<h3>Share</h3><div id="qr"></div><p><button id="copy">Copy link</button> <button class="alt" id="dl">Download QR</button> <a class="btn line" href="https://wa.me/?text=${encodeURIComponent(u)}">Share on WhatsApp</a></p>`;

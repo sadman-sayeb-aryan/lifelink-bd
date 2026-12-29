@@ -1,6 +1,8 @@
 // Account page: sign in, profile, donor settings. Replaces me.js and auth.js.
 (()=>{const root=document.getElementById("acc");if(!root||!db)return;
 const back=location.href.split(/[?#]/)[0];
+// true only when arriving from a Google or email sign-in link (read before Supabase clears the address)
+const fromLink=/access_token=|[?&]code=/.test(location.hash+location.search)&&!/type=recovery/.test(location.hash);
 let view="in",recovery=false,D=null,photo="",seq=0,sent=null,formError="",googleOn=false,busy=false,wait=0,clock;
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
 // Remember which page sent the person here, so sign-in can take them back (kept 1 hour)
@@ -123,7 +125,9 @@ document.getElementById("lang").addEventListener("click",()=>setTimeout(draw));
 draw();
 let last;
 db.auth.onAuthStateChange((ev,s)=>setTimeout(()=>{user=s?.user||null;if(ev==="PASSWORD_RECOVERY"){recovery=true;last=user?.id;return draw()}
- const id=user?.id||null;if(id===last)return;last=id;
+ const id=user?.id||null;if(id===last)return;const first=last===undefined;last=id;
+ // Already signed in when the page opened: the person came to see their profile, so stay here
+ if(first&&id&&!fromLink)store.set("ll_next",null);
  const next=id&&nextPage();if(next){store.set("ll_next",null);return location.replace(next)}
  load()},0));
 for(const n of["online","offline"])addEventListener(n,()=>{const o=document.getElementById("offline");if(o)o.hidden=navigator.onLine});

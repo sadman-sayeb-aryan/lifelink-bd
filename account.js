@@ -28,7 +28,7 @@ function guest(){
  const up=view==="up";
  return brand(up?t("Join LifeLink BD","LifeLink BD-তে যোগ দিন"):t("Welcome back","আবার স্বাগতম"),nextPage()?t("Sign in to continue where you left off.","যেখানে ছিলেন সেখানে ফিরতে লগইন করুন।"):t("Request blood or become a donor.","রক্তের অনুরোধ করুন বা রক্তদাতা হোন।"))+alerts()+
  `<div class="seg" role="tablist"><button type="button" role="tab" data-a="in" aria-selected="${!up}">${t("Sign in","লগইন")}</button><button type="button" role="tab" data-a="up" aria-selected="${up}">${t("Create account","অ্যাকাউন্ট খুলুন")}</button></div>
- ${googleOn?`<button type="button" class="google" data-a="google"><b>G</b> ${t("Continue with Google","Google দিয়ে চালিয়ে যান")}</button><p class="or">${t("or use email","অথবা ইমেইল")}</p>`:""}
+ ${googleOn?`<button type="button" class="google" data-a="google"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" width="20" height="20"> ${t("Continue with Google","Google দিয়ে চালিয়ে যান")}</button><p class="or">${t("or use email","অথবা ইমেইল")}</p>`:""}
  <form data-f="auth">${emailField()}${password(t("Password (8+ characters)","পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)"),up?"new-password":"current-password")}<p class="sub" data-caps hidden>${t("Caps Lock is on.","Caps Lock চালু আছে।")}</p>${up?`<meter min="0" max="4" low="2" high="3" optimum="4" value="0" data-meter></meter><p class="sub" data-strength></p>`:""}${errorBox()}
  <button>${up?t("Create my account","অ্যাকাউন্ট তৈরি করুন"):t("Sign in","লগইন")}</button><button type="button" class="alt" data-a="magic">${t("Email me a sign-in link","ইমেইলে লগইন লিংক পাঠান")}</button>
  ${up?`<p class="sub center">${t("By creating an account you agree to the","অ্যাকাউন্ট খুললে আপনি মেনে নিচ্ছেন")} <a href="terms.html">${t("Terms","শর্তাবলি")}</a> ${t("and","ও")} <a href="privacy.html">${t("Privacy Policy","গোপনীয়তা নীতি")}</a>.</p>`:`<button type="button" class="link" data-a="forgot">${t("Forgot password?","পাসওয়ার্ড ভুলে গেছেন?")}</button>`}</form>`}
@@ -61,7 +61,7 @@ function member(){const {profile:p,donor:d,contact:c,donations}=D,n=(donations||
  :`<div class="box"><h2>${t("Become a donor","রক্তদাতা হোন")}</h2><p class="sub">${t("Get requests from people near you.","কাছের মানুষের অনুরোধ পান।")}</p><a class="btn" href="donor.html">${t("Create donor profile","দাতা প্রোফাইল তৈরি করুন")}</a></div>`}
  <nav class="box menu">${[["activity",t("My activity","আমার কার্যক্রম")],["notifications",t("Notifications","নোটিফিকেশন")],d&&["card",t("My donor ID","আমার দাতা আইডি")],d&&["donor",t("Edit donor profile","দাতা প্রোফাইল সম্পাদনা")],["contact",t("Help and support","সহায়তা")],["privacy",t("Privacy","গোপনীয়তা")]].filter(Boolean).map(([h,l])=>`<a href="${h}.html">${l}</a>`).join("")}</nav>
  <button type="button" class="alt" data-a="export">${t("Download my data","আমার তথ্য ডাউনলোড")}</button><button type="button" class="alt" id="out" data-a="out">${t("Log out","লগআউট")}</button>
- <p>&nbsp;</p><details><summary>${t("Delete my account","আমার অ্যাকাউন্ট মুছুন")}</summary><div><p>${t("This permanently deletes your account and data. Type DELETE to confirm.","অ্যাকাউন্ট ও তথ্য স্থায়ীভাবে মুছে যাবে। নিশ্চিত করতে DELETE লিখুন।")}</p><label>DELETE<input data-confirm autocomplete="off" autocapitalize="characters"></label><button type="button" data-a="delete" disabled>${t("Delete permanently","স্থায়ীভাবে মুছুন")}</button></div></details>`}
+ <p>&nbsp;</p><details><summary>${t("Delete my account","আমার অ্যাকাউন্ট মুছুন")}</summary><div><p>${t("This permanently deletes your account and data. Type DELETE to confirm.","অ্যাকাউন্ট ও তথ্য স্থায়ীভাবে মুছে যাবে। নিশ্চিত করতে DELETE লিখুন।")}</p><label>DELETE<input data-confirm autocomplete="off" autocapitalize="characters"></label><button type="button" class="hold" data-hold disabled>${t("Hold to delete permanently","মুছতে চেপে ধরে রাখুন")}</button></div></details>`}
 
 function draw(){
  // keep what the person has typed when the language changes
@@ -91,7 +91,7 @@ root.addEventListener("keyup",e=>{const c=root.querySelector("[data-caps]");if(c
 root.addEventListener("focusout",e=>{if(e.target.name!=="email")return;const [name,domain]=e.target.value.split("@"),fix=TYPOS[domain?.toLowerCase()],b=root.querySelector("[data-a=typo]");if(!b)return;
  b.hidden=!fix;if(fix){b.dataset.v=name+"@"+fix;b.textContent=t("Did you mean ","আপনি কি বোঝাতে চেয়েছেন ")+b.dataset.v+"?"}});
 root.addEventListener("input",e=>{const m=root.querySelector("[data-meter]");if(m&&e.target.name==="pw"){const v=e.target.value,n=v.length<8?0:1+[v.length>=12,/[a-z]/.test(v)&&/[A-Z]/.test(v),/\d/.test(v),/[^A-Za-z0-9]/.test(v)].filter(Boolean).length;m.value=Math.min(n,4);
-  root.querySelector("[data-strength]").textContent=!v?"":n<2?t("Weak password","দুর্বল পাসওয়ার্ড"):n<4?t("Fair password","মোটামুটি পাসওয়ার্ড"):t("Strong password","শক্ত পাসওয়ার্ড")}if(e.target.matches("[data-confirm]"))root.querySelector("[data-a=delete]").disabled=e.target.value.trim().toUpperCase()!=="DELETE"});
+  root.querySelector("[data-strength]").textContent=!v?"":n<2?t("Weak password","দুর্বল পাসওয়ার্ড"):n<4?t("Fair password","মোটামুটি পাসওয়ার্ড"):t("Strong password","শক্ত পাসওয়ার্ড")}if(e.target.matches("[data-confirm]"))root.querySelector("[data-hold]").disabled=e.target.value.trim().toUpperCase()!=="DELETE"});
 
 root.addEventListener("submit",async e=>{e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),b=f.querySelector("button:not([type=button])");
  if(f.dataset.f==="auth")return run(b,async()=>{const up=view==="up",c={email:v.email,password:v.pw};store.set("ll_email",v.email);
@@ -119,8 +119,23 @@ root.addEventListener("click",async e=>{const el=e.target.closest("[data-a]");if
   if(a==="resume"){el.disabled=true;await get(db.rpc("pause_until",{d:null}));say(t("You are available.","আপনি প্রস্তুত।"));return load()}
   if(a==="export"){const data=await get(db.rpc("my_data"));const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));l.download="my-lifelink-data.json";return l.click()}
   if(a==="out"){await db.auth.signOut({scope:"local"});return location.reload()}
-  if(a==="delete"){el.disabled=true;await get(db.rpc("delete_my_account"));await db.auth.signOut({scope:"local"});location.href="index.html"}
  }catch(x){el.disabled=false;say(x.message)}});
+
+// Delete needs a 2 second hold. Letting go early cancels.
+let holdTimer,held=null;
+function release(){clearTimeout(holdTimer);if(!held)return;held.classList.remove("holding");held.textContent=t("Hold to delete permanently","মুছতে চেপে ধরে রাখুন");held=null}
+function hold(el){if(held||el.disabled)return;held=el;el.classList.add("holding");el.textContent=t("Keep holding…","ধরে রাখুন…");
+  holdTimer=setTimeout(async()=>{held=null;if(!el.isConnected)return;el.disabled=true;el.textContent=t("Deleting…","মোছা হচ্ছে…");
+    try{await get(db.rpc("delete_my_account"));await db.auth.signOut({scope:"local"});location.href="index.html"}
+    catch(x){el.disabled=false;el.classList.remove("holding");el.textContent=t("Hold to delete permanently","মুছতে চেপে ধরে রাখুন");say(x.message)}},2000)}
+root.addEventListener("pointerdown",e=>{const el=e.target.closest("[data-hold]");if(el&&e.button===0)hold(el)});
+for(const n of["pointerup","pointercancel","blur"])addEventListener(n,release);
+// a finger or mouse that slides off the button also cancels
+addEventListener("pointermove",e=>{if(held&&e.buttons&&!held.contains(document.elementFromPoint(e.clientX,e.clientY)))release()});
+root.addEventListener("keydown",e=>{if(e.target.matches("[data-hold]")&&(e.key===" "||e.key==="Enter")){e.preventDefault();if(!e.repeat)hold(e.target)}});
+root.addEventListener("keyup",e=>{if(e.key===" "||e.key==="Enter")release()});
+root.addEventListener("focusout",e=>{if(e.target===held)release()});
+root.addEventListener("contextmenu",e=>{if(e.target.closest("[data-hold]"))e.preventDefault()});
 
 document.getElementById("lang").addEventListener("click",()=>setTimeout(draw));
 draw();

@@ -24,7 +24,7 @@ document.getElementById("lang")?.addEventListener("click",()=>setTimeout(label))
 // Registered donors: menu opens their donor ID, and the donor form shows saved details
 db.auth.onAuthStateChange((_,s)=>setTimeout(async()=>{if(!s)return;
  const{data:p}=await db.from("donor_profiles").select("*").eq("user_id",s.user.id).maybeSingle();if(!p)return;
- document.querySelectorAll('nav a[href="donor.html"]').forEach(a=>{a.href="card.html";a.dataset.en="Donor ID";a.dataset.bn="দাতা আইডি";a.textContent=bn?a.dataset.bn:a.dataset.en});
+ document.querySelectorAll('nav a[href="donor.html"]').forEach(a=>{if(a.closest(".menu,.side-nav"))return;a.href="card.html";a.dataset.en="Donor ID";a.dataset.bn="দাতা আইডি";a.textContent=bn?a.dataset.bn:a.dataset.en});
  const f=document.getElementById("fDonor");if(!f)return;const e=f.elements;
  e.name.value=p.display_name;e.group.value=p.abo+p.rh;e.last.value=p.last_donation||"";e.radius.value=p.radius_km;
  e.available.checked=p.available;e.consent.checked=p.consent_alerts;

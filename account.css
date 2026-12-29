@@ -21,6 +21,9 @@
 #acc .brand{text-align:center;margin-bottom:8px}#acc .brand img{width:64px;height:64px}#acc .brand h1{margin:6px 0 0}
 #acc .center{text-align:center}
 #acc .alert{background:var(--soft);border:1px solid var(--red);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600}
-#acc .google{background:var(--card);color:var(--ink);border:1px solid var(--line);gap:10px}#acc .google b{font-size:20px;color:#4285f4}
+#acc .google{background:var(--card);color:var(--ink);border:1px solid var(--line);gap:10px}#acc .google img{width:20px;height:20px;flex:none}
+#acc .hold{position:relative;overflow:hidden;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#acc .hold:before{content:"";position:absolute;inset:0;z-index:-1;background:#0006;transform:scaleX(0);transform-origin:left;transition:transform .2s}
+#acc .hold.holding:before{transform:scaleX(1);transition:transform 2s linear}
 #acc .or{text-align:center;color:var(--mute);font-size:13px;margin:10px 0}
 #acc meter{width:100%;height:10px;margin-top:8px}

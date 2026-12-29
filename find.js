@@ -4,7 +4,7 @@ const T=(e,b)=>bn?b:e,el=(tag,props)=>Object.assign(document.createElement(tag),
 const tx=(tag,en,b,props={})=>{const x=el(tag,{textContent:T(en,b),...props});x.dataset.en=en;x.dataset.bn=b;return x};
 document.head.append(el("style",{textContent:`#fReq{display:block}.fs{display:grid;gap:12px}.fs[hidden]{display:none}
 .fbar{display:flex;gap:6px;margin:12px 0}.fbar span{flex:1;text-align:center;padding:8px 4px;border-bottom:4px solid #C6282833;font-weight:700;font-size:13px}.fbar span.on{border-color:#C62828;color:#C62828}
-.chips,.nav{display:flex;flex-wrap:wrap;gap:8px}.chips button,.nav button{width:auto}.sum,.note{border:1px solid #C6282855;border-left:6px solid #C62828;border-radius:12px;padding:12px}
+.chips,.nav{display:flex;flex-wrap:wrap;gap:8px}.chips button{width:auto}.nav{margin-top:18px}.nav button{flex:1 1 0;width:100%}.sum,.note{border:1px solid #C6282855;border-left:6px solid #C62828;border-radius:12px;padding:12px}
 #fReq input:not([type=checkbox]),#fReq select{width:100%;box-sizing:border-box}`}));
 const steps=[0,1,2].map(()=>el("div",{className:"fs"}));
 const box=n=>E[n].closest("label"),first=[box("group"),box("component"),box("units")],second=[box("hospital"),box("other"),box("place"),document.getElementById("map").parentNode];

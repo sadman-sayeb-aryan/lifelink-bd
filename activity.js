@@ -4,6 +4,12 @@ const PR={critical:["Critical","অতি জরুরি"],urgent:["Urgent","�
 const ST={open:["Looking for donors","দাতা খোঁজা হচ্ছে"],accepted:["Donor accepted","দাতা রাজি"],fulfilled:["Fulfilled","পূরণ হয়েছে"],cancelled:["Cancelled","বাতিল"],expired:["Expired","সময় শেষ"]};
 const EV={created:["Request created","অনুরোধ তৈরি"],donors_notified:["Donors notified","দাতাদের জানানো হয়েছে"],accepted:["Donor accepted","দাতা রাজি"],declined:["Donor declined","দাতা না বলেছেন"],withdrawn:["Donor withdrew","দাতা সরে গেছেন"],hospital_contacted:["Hospital contacted","হাসপাতালে যোগাযোগ"],on_way:["Donor on the way","দাতা আসছেন"],arrived:["Donor arrived","দাতা পৌঁছেছেন"],donation_confirmed:["Donation completed","রক্তদান সম্পন্ন"],request_updated:["Request updated","অনুরোধ হালনাগাদ"],request_fulfilled:["Request fulfilled","অনুরোধ পূরণ"],coordination_failed:["Did not work out","যোগাযোগ ব্যর্থ"],cancelled:["Request cancelled","অনুরোধ বাতিল"],closed:["Request closed","অনুরোধ বন্ধ"]};
 const PAGE=10,open=new Set();let tab="",size=PAGE,seq=0,D=null;
+let pushOn=false;
+// This phone's current notification subscription, if any
+const getSub=async()=>("serviceWorker" in navigator&&"PushManager" in window&&Notification.permission==="granted")?(await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription():null;
+const checkPush=async()=>{try{pushOn=!!(await getSub())}catch{pushOn=false}};
+// Once unsubscribed, send-push deletes the saved row the next time it tries this phone
+async function togglePush(){if(pushOn){const s=await getSub();if(s&&!await s.unsubscribe())throw new Error(t("Could not turn off. Try again.","বন্ধ করা যায়নি। আবার চেষ্টা করুন।"));say(t("Notifications are off.","নোটিফিকেশন বন্ধ হয়েছে।"))}else await enablePush()}
 const L=p=>t(...p);
 const when=d=>new Date(d).toLocaleString(bn?"bn-BD":"en-BD",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
 const tag=(c,x)=>`<span class="tag ${c}">${x}</span>`;
@@ -83,7 +89,7 @@ async function details(el){const id=el.dataset.load;el.removeAttribute("data-loa
   (d?.accepted||[]).map(p=>B("fail",id,t("Did not work out with ","যোগাযোগ ব্যর্থ: ")+esc(p.name),"alt wide",`data-d="${esc(p.id)}"`)).join("")}
 
 function settings(){const R=D.roles,acts={report:[["dismiss","Dismiss"],["block_requester","Block requester"]],donor:[["verify","Verify"],["block","Block"]],org:[["approve","Approve"],["block","Block"]],blocked:[["unblock","Unblock"]]};
- let h=`<button type="button" class="wide" data-a="push">${t("Turn on notifications","নোটিফিকেশন চালু করুন")}</button>`+
+ let h=`<button type="button" class="wide ${pushOn?"alt":""}" data-a="push">${pushOn?t("Turn off notifications","নোটিফিকেশন বন্ধ করুন"):t("Turn on notifications","নোটিফিকেশন চালু করুন")}</button>`+
   (R.org?`<p><b>${esc(R.org.name)}</b>: ${R.org.approved?t("Verified organisation","যাচাইকৃত প্রতিষ্ঠান"):t("Waiting for approval","অনুমোদনের অপেক্ষায়")}</p>`:`<button type="button" class="alt wide" data-a="apply">${t("Register a hospital or blood bank","হাসপাতাল বা ব্লাড ব্যাংক নিবন্ধন")}</button>`);
  if(R.admin)h+=`<h2>Admin</h2>`+(D.admin.map(x=>`<div class="person"><b>${esc(x.kind)}</b>: ${esc(x.label)}<div class="row">${(acts[x.kind]||[]).map(a=>B("adm",x.id,a[1],"alt",`data-d="${a[0]}"`)).join("")}</div></div>`).join("")||"<p>Nothing to review.</p>");
  return more("settings",t("Notifications and more","নোটিফিকেশন ও অন্যান্য"),h)}
@@ -108,7 +114,7 @@ function draw(){if(!D)return;
 async function render(force){const n=++seq,uid=user?.id;
  if(!uid){D=null;tab="";size=PAGE;open.clear();root.innerHTML=empty(t("Sign in to see your requests and alerts.","অনুরোধ দেখতে লগইন করুন।"),"account.html",t("Sign in","লগইন"));return}
  if(!D)root.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
- try{const data=await fetchAll(uid);if(n!==seq)return;D=data;
+ try{const [data]=await Promise.all([fetchAll(uid),checkPush()]);if(n!==seq)return;D=data;
   // Don't wipe a form while the person is typing in it
   if(!force&&root.contains(document.activeElement)&&document.activeElement.matches("input:not([type=checkbox]),select"))return;
   draw()}catch(x){if(n!==seq)return;say(x.message);if(!D)root.innerHTML=`<div class="box empty">${t("Could not load. Check your connection.","লোড হয়নি। ইন্টারনেট দেখুন।")}<button type="button" class="wide" data-a="reload">${t("Try again","আবার চেষ্টা")}</button></div>`}}
@@ -120,7 +126,7 @@ root.addEventListener("click",async e=>{const el=e.target.closest("[data-a]");if
  if(a==="tab"){tab=id;return draw()}
  if(a==="older"){size+=PAGE;el.disabled=true;return render(true)}
  if(a==="reload")return render(true);
- if(a==="push")return enablePush().catch(x=>say(x.message));
+ if(a==="push"){el.disabled=true;try{await togglePush()}catch(x){say(x.message)}await checkPush();return draw()}
  if(a==="cert")return certificate(D.profile.display_name,D.hist[id]);
  let q,msg;
  if(a==="yes"||a==="no")q=()=>db.rpc("respond_to_request",{rid:id,accept:a==="yes"});

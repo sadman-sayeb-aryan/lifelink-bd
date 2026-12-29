@@ -1,6 +1,6 @@
 // Gliding pill for the bottom toolbar and segmented controls, plus switch squash
-(()=>{const SEL="nav.tabs,#act .seg,#acc .seg,.auth-tabs",last={};
-const key=b=>b.matches("nav")?"tabs":b.matches(".auth-tabs")?"auth":b.closest("#act")?"act":"acc";
+(()=>{const SEL="nav.tabs,#act .seg,#acc .seg,#card .seg,.auth-tabs",last={};
+const key=b=>b.matches("nav")?"tabs":b.matches(".auth-tabs")?"auth":b.closest("#act")?"act":b.closest("#card")?"card":"acc";
 const reduce=matchMedia("(prefers-reduced-motion:reduce)");
 function set(p,r){p.style.transform=`translate(${r.x}px,${r.y}px)`;p.style.width=r.w+"px";p.style.height=r.h+"px";p.style.opacity=1}
 function place(box){

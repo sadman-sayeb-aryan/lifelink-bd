@@ -1,14 +1,44 @@
 // Account page: sign in, profile, donor settings. Replaces me.js and auth.js.
 (()=>{const root=document.getElementById("acc");if(!root||!db)return;
 const back=location.href.split(/[?#]/)[0];
-let up=false,recovery=false,D=null,photo="",seq=0;
+let view="in",recovery=false,D=null,photo="",seq=0,sent=null,formError="",googleOn=false,busy=false,wait=0,clock;
+const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+// Remember which page sent the person here, so sign-in can take them back (kept 1 hour)
+try{const r=new URL(document.referrer),page=r.pathname.split("/").pop();
+ if(r.origin===location.origin&&/^(request|donor|search|activity|notifications|card)\.html$/.test(page))store.set("ll_next",JSON.stringify({page,at:Date.now()}))}catch{}
+function nextPage(){try{const n=JSON.parse(store.get("ll_next"));return n&&Date.now()-n.at<36e5?n.page:null}catch{return null}}
+// Supabase error wording, in plain language
+const ERRORS=[[/invalid login credentials/i,"Wrong email or password.","ইমেইল বা পাসওয়ার্ড ভুল।"],[/email not confirmed/i,"Confirm your email first. Check your inbox.","আগে ইমেইল নিশ্চিত করুন। ইনবক্স দেখুন।"],[/already registered|already exists/i,"This email already has an account. Sign in instead.","এই ইমেইলে অ্যাকাউন্ট আছে। লগইন করুন।"],[/rate limit|too many|security purposes/i,"Too many tries. Wait a few minutes and try again.","অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে করুন।"],[/password should|weak password|at least/i,"Choose a stronger password.","আরও শক্ত পাসওয়ার্ড দিন।"],[/not authorized|error sending/i,"We couldn't send the email. Please contact support.","ইমেইল পাঠানো যায়নি। সহায়তায় যোগাযোগ করুন।"],[/fetch|network/i,"No connection. Check your internet and try again.","ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"]];
+const plain=m=>{const e=ERRORS.find(x=>x[0].test(m));return e?t(e[1],e[2]):m};
+const TYPOS={"gmial.com":"gmail.com","gamil.com":"gmail.com","gmai.com":"gmail.com","gmail.con":"gmail.com","gmail.co":"gmail.com","yaho.com":"yahoo.com","yahooo.com":"yahoo.com","hotmial.com":"hotmail.com","outlok.com":"outlook.com"};
 const get=async q=>{const {data,error}=await q;if(error)throw error;return data};
 const password=(label,auto)=>`<label>${label}<input name="pw" type="password" minlength="8" autocomplete="${auto}" required></label><label class="show"><input type="checkbox" data-show>${t("Show password","পাসওয়ার্ড দেখুন")}</label>`;
 
-function guest(){return `<h1>${up?t("Join LifeLink BD","LifeLink BD-তে যোগ দিন"):t("Welcome back","আবার স্বাগতম")}</h1>
-<div class="seg" role="tablist"><button type="button" role="tab" data-a="in" aria-selected="${!up}">${t("Sign in","লগইন")}</button><button type="button" role="tab" data-a="up" aria-selected="${up}">${t("Create account","অ্যাকাউন্ট খুলুন")}</button></div>
-<form data-f="auth"><label>${t("Email","ইমেইল")}<input name="email" type="email" autocomplete="email" required></label>${password(t("Password (8+ characters)","পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)"),up?"new-password":"current-password")}
-<button>${up?t("Create my account","অ্যাকাউন্ট তৈরি করুন"):t("Sign in","লগইন")}</button>${up?"":`<button type="button" class="link" data-a="forgot">${t("Forgot password?","পাসওয়ার্ড ভুলে গেছেন?")}</button>`}</form>`}
+const emailField=()=>`<label>${t("Email","ইমেইল")}<input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" value="${esc(store.get("ll_email")||"")}" required></label><button type="button" class="link" data-a="typo" hidden></button>`;
+const brand=(title,sub)=>`<div class="brand"><img src="logo.svg" alt=""><h1>${title}</h1><p class="sub">${sub}</p></div>`;
+const alerts=()=>`<p class="alert" id="offline" ${navigator.onLine?"hidden":""}>${t("You're offline. Connect to the internet to sign in.","আপনি অফলাইনে। লগইন করতে ইন্টারনেট চালু করুন।")}</p>${typeof inApp!=="undefined"&&inApp?`<p class="alert">${t("Open this page in Chrome or Safari. Sign-in may not work inside Facebook or Messenger.","Chrome বা Safari-তে খুলুন। Facebook বা Messenger-এর ভেতরে লগইন নাও হতে পারে।")}</p>`:""}`;
+const errorBox=()=>`<p class="alert" role="alert" data-error ${formError?"":"hidden"}>${esc(formError)}</p>`;
+
+function guest(){
+ if(view==="sent")return `<div class="box center">${brand(t("Check your email","ইমেইল দেখুন"),esc(sent.email))}<p>${sent.kind==="signup"?t("Open the link we sent to confirm your account.","অ্যাকাউন্ট নিশ্চিত করতে পাঠানো লিংক খুলুন।"):sent.kind==="reset"?t("Open the link we sent to set a new password.","নতুন পাসওয়ার্ড দিতে পাঠানো লিংক খুলুন।"):t("Open the link we sent to sign in. No password needed.","লগইন করতে পাঠানো লিংক খুলুন। পাসওয়ার্ড লাগবে না।")}</p><p class="sub">${t("Nothing there? Check your spam folder.","না পেলে স্প্যাম ফোল্ডার দেখুন।")}</p>${errorBox()}<button type="button" data-a="resend" ${wait?"disabled":""}>${resendLabel()}</button><button type="button" class="alt" data-a="in">${t("Change email","ইমেইল বদলান")}</button></div>`;
+ if(view==="forgot")return brand(t("Reset your password","পাসওয়ার্ড রিসেট"),t("We'll email you a link.","আমরা ইমেইলে লিংক পাঠাব।"))+alerts()+`<form data-f="forgot">${emailField()}${errorBox()}<button>${t("Send reset link","রিসেট লিংক পাঠান")}</button><button type="button" class="link" data-a="in">${t("Back to sign in","লগইনে ফিরুন")}</button></form>`;
+ const up=view==="up";
+ return brand(up?t("Join LifeLink BD","LifeLink BD-তে যোগ দিন"):t("Welcome back","আবার স্বাগতম"),nextPage()?t("Sign in to continue where you left off.","যেখানে ছিলেন সেখানে ফিরতে লগইন করুন।"):t("Request blood or become a donor.","রক্তের অনুরোধ করুন বা রক্তদাতা হোন।"))+alerts()+
+ `<div class="seg" role="tablist"><button type="button" role="tab" data-a="in" aria-selected="${!up}">${t("Sign in","লগইন")}</button><button type="button" role="tab" data-a="up" aria-selected="${up}">${t("Create account","অ্যাকাউন্ট খুলুন")}</button></div>
+ ${googleOn?`<button type="button" class="google" data-a="google"><b>G</b> ${t("Continue with Google","Google দিয়ে চালিয়ে যান")}</button><p class="or">${t("or use email","অথবা ইমেইল")}</p>`:""}
+ <form data-f="auth">${emailField()}${password(t("Password (8+ characters)","পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)"),up?"new-password":"current-password")}<p class="sub" data-caps hidden>${t("Caps Lock is on.","Caps Lock চালু আছে।")}</p>${up?`<meter min="0" max="4" low="2" high="3" optimum="4" value="0" data-meter></meter><p class="sub" data-strength></p>`:""}${errorBox()}
+ <button>${up?t("Create my account","অ্যাকাউন্ট তৈরি করুন"):t("Sign in","লগইন")}</button><button type="button" class="alt" data-a="magic">${t("Email me a sign-in link","ইমেইলে লগইন লিংক পাঠান")}</button>
+ ${up?`<p class="sub center">${t("By creating an account you agree to the","অ্যাকাউন্ট খুললে আপনি মেনে নিচ্ছেন")} <a href="terms.html">${t("Terms","শর্তাবলি")}</a> ${t("and","ও")} <a href="privacy.html">${t("Privacy Policy","গোপনীয়তা নীতি")}</a>.</p>`:`<button type="button" class="link" data-a="forgot">${t("Forgot password?","পাসওয়ার্ড ভুলে গেছেন?")}</button>`}</form>`}
+
+const resendLabel=()=>wait?t(`Resend in ${wait}s`,`${wait} সেকেন্ড পরে আবার পাঠান`):t("Resend email","আবার পাঠান");
+function cooldown(){clearInterval(clock);wait=60;clock=setInterval(()=>{wait--;if(!wait)clearInterval(clock);const b=root.querySelector("[data-a=resend]");if(b){b.textContent=resendLabel();b.disabled=!!wait}},1000)}
+async function send(kind,email){
+ await get(kind==="signup"?db.auth.resend({type:"signup",email,options:{emailRedirectTo:back}}):kind==="reset"?db.auth.resetPasswordForEmail(email,{redirectTo:back}):db.auth.signInWithOtp({email,options:{emailRedirectTo:back}}))}
+function showSent(kind,email){sent={kind,email};view="sent";formError="";cooldown();draw()}
+function fail(x){formError=plain(x.message);const el=root.querySelector("[data-error]");if(el){el.textContent=formError;el.hidden=false}else say(formError)}
+// One action at a time, with visible progress
+async function run(b,fn){if(busy)return;busy=true;formError="";const label=b.innerHTML;b.disabled=true;b.textContent=t("Please wait…","অপেক্ষা করুন…");const el=root.querySelector("[data-error]");if(el)el.hidden=true;
+ try{await fn()}catch(x){fail(x)}finally{busy=false;if(b.isConnected){b.disabled=false;b.innerHTML=label}}}
 
 const newPassword=()=>`<h1>${t("Set a new password","নতুন পাসওয়ার্ড দিন")}</h1><form data-f="pw">${password(t("New password (8+ characters)","নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)"),"new-password")}<button>${t("Save password","পাসওয়ার্ড সংরক্ষণ")}</button></form>`;
 
@@ -32,7 +62,7 @@ function member(){const {profile:p,donor:d,contact:c,donations}=D,n=(donations||
 
 function draw(){
  // keep what the person has typed when the language changes
- const typed=[...root.querySelectorAll("input[name]")].filter(i=>i.value!==i.defaultValue).map(i=>[i.closest("form").dataset.f,i.name,i.value]);
+ const typed=[...root.querySelectorAll("form input[name]")].filter(i=>i.value!==i.defaultValue).map(i=>[i.closest("form").dataset.f,i.name,i.value]);
  document.title=(user?t("My profile","আমার প্রোফাইল"):t("Sign in","লগইন"))+" | LifeLink BD";
  root.innerHTML=recovery?newPassword():!user?guest():D?member():'<div class="skel"></div><div class="skel"></div>';
  typed.forEach(([f,n,v])=>{const i=root.querySelector(`form[data-f="${f}"] [name="${n}"]`);if(i)i.value=v})}
@@ -54,12 +84,19 @@ async function upload(file){if(!file)return;
 root.addEventListener("change",e=>{const el=e.target;
  if(el.matches("[data-show]"))el.closest("form").querySelector("[name=pw]").type=el.checked?"text":"password";
  if(el.matches("[data-photo]"))upload(el.files[0])});
-root.addEventListener("input",e=>{if(e.target.matches("[data-confirm]"))root.querySelector("[data-a=delete]").disabled=e.target.value.trim().toUpperCase()!=="DELETE"});
+root.addEventListener("keyup",e=>{const c=root.querySelector("[data-caps]");if(c&&e.target.name==="pw"&&e.getModifierState)c.hidden=!e.getModifierState("CapsLock")});
+root.addEventListener("focusout",e=>{if(e.target.name!=="email")return;const [name,domain]=e.target.value.split("@"),fix=TYPOS[domain?.toLowerCase()],b=root.querySelector("[data-a=typo]");if(!b)return;
+ b.hidden=!fix;if(fix){b.dataset.v=name+"@"+fix;b.textContent=t("Did you mean ","আপনি কি বোঝাতে চেয়েছেন ")+b.dataset.v+"?"}});
+root.addEventListener("input",e=>{const m=root.querySelector("[data-meter]");if(m&&e.target.name==="pw"){const v=e.target.value,n=v.length<8?0:1+[v.length>=12,/[a-z]/.test(v)&&/[A-Z]/.test(v),/\d/.test(v),/[^A-Za-z0-9]/.test(v)].filter(Boolean).length;m.value=Math.min(n,4);
+  root.querySelector("[data-strength]").textContent=!v?"":n<2?t("Weak password","দুর্বল পাসওয়ার্ড"):n<4?t("Fair password","মোটামুটি পাসওয়ার্ড"):t("Strong password","শক্ত পাসওয়ার্ড")}if(e.target.matches("[data-confirm]"))root.querySelector("[data-a=delete]").disabled=e.target.value.trim().toUpperCase()!=="DELETE"});
 
-root.addEventListener("submit",async e=>{e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),b=f.querySelector("button:not([type=button])");b.disabled=true;
+root.addEventListener("submit",async e=>{e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),b=f.querySelector("button:not([type=button])");
+ if(f.dataset.f==="auth")return run(b,async()=>{const up=view==="up",c={email:v.email,password:v.pw};store.set("ll_email",v.email);
+  const data=await get(up?db.auth.signUp({...c,options:{emailRedirectTo:back}}):db.auth.signInWithPassword(c));
+  if(up&&!data.session){if(data.user?.identities?.length===0)throw new Error("User already registered");showSent("signup",v.email)}});
+ if(f.dataset.f==="forgot")return run(b,async()=>{store.set("ll_email",v.email);await send("reset",v.email);showSent("reset",v.email)});
+ b.disabled=true;
  try{
-  if(f.dataset.f==="auth"){const c={email:v.email,password:v.pw};const data=await get(up?db.auth.signUp({...c,options:{emailRedirectTo:back}}):db.auth.signInWithPassword(c));
-   say(up&&!data.session?t("Check your email to confirm your account.","অ্যাকাউন্ট নিশ্চিত করতে ইমেইল দেখুন।"):t("Signed in.","লগইন হয়েছে।"))}
   if(f.dataset.f==="pw"){await get(db.auth.updateUser({password:v.pw}));recovery=false;say(t("Password changed.","পাসওয়ার্ড বদলেছে।"));load()}
   if(f.dataset.f==="me"){const {phone,...rest}=v;await get(db.from("profiles").upsert({user_id:user.id,...rest}));
    if(phone)await get(db.from("contacts").upsert({user_id:user.id,phone}));
@@ -68,11 +105,14 @@ root.addEventListener("submit",async e=>{e.preventDefault();const f=e.target,v=O
  }catch(x){say(x.message)}finally{b.disabled=false}});
 
 root.addEventListener("click",async e=>{const el=e.target.closest("[data-a]");if(!el)return;const a=el.dataset.a;
+ if(a==="in"||a==="up"||a==="forgot"){const email=root.querySelector("[name=email]")?.value;if(email)store.set("ll_email",email);view=a;formError="";return draw()}
+ if(a==="typo"){root.querySelector("[name=email]").value=el.dataset.v;el.hidden=true;return}
+ if(a==="google")return run(el,async()=>{await get(db.auth.signInWithOAuth({provider:"google",options:{redirectTo:back,queryParams:{prompt:"select_account"}}}))});
+ if(a==="magic"){const input=root.querySelector("[name=email]");if(!input.checkValidity()||!input.value)return input.reportValidity();
+  return run(el,async()=>{store.set("ll_email",input.value);await send("magic",input.value);showSent("magic",input.value)})}
+ if(a==="resend")return run(el,async()=>{await send(sent.kind,sent.email);cooldown();say(t("Sent again.","আবার পাঠানো হয়েছে।"))}).then(()=>{const r=root.querySelector("[data-a=resend]");if(r){r.disabled=!!wait;r.textContent=resendLabel()}});
  try{
-  if(a==="in"||a==="up"){up=a==="up";return draw()}
   if(a==="retry")return load();
-  if(a==="forgot"){const email=root.querySelector("[name=email]").value;if(!email)return say(t("Type your email first.","আগে ইমেইল লিখুন।"));
-   await get(db.auth.resetPasswordForEmail(email,{redirectTo:back}));return say(t("Check your email.","ইমেইল দেখুন।"))}
   if(a==="resume"){el.disabled=true;await get(db.rpc("pause_until",{d:null}));say(t("You are available.","আপনি প্রস্তুত।"));return load()}
   if(a==="export"){const data=await get(db.rpc("my_data"));const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));l.download="my-lifelink-data.json";return l.click()}
   if(a==="out"){await db.auth.signOut({scope:"local"});return location.reload()}
@@ -83,5 +123,10 @@ document.getElementById("lang").addEventListener("click",()=>setTimeout(draw));
 draw();
 let last;
 db.auth.onAuthStateChange((ev,s)=>setTimeout(()=>{user=s?.user||null;if(ev==="PASSWORD_RECOVERY"){recovery=true;last=user?.id;return draw()}
- const id=user?.id||null;if(id===last)return;last=id;load()},0));
+ const id=user?.id||null;if(id===last)return;last=id;
+ const next=id&&nextPage();if(next){store.set("ll_next",null);return location.replace(next)}
+ load()},0));
+for(const n of["online","offline"])addEventListener(n,()=>{const o=document.getElementById("offline");if(o)o.hidden=navigator.onLine});
+// Show the Google button only when Google sign-in is switched on in Supabase
+fetch(SUPABASE_URL+"/auth/v1/settings",{headers:{apikey:SUPABASE_ANON_KEY}}).then(r=>r.json()).then(x=>{googleOn=!!x.external?.google;if(googleOn&&!user)draw()}).catch(()=>{});
 })();

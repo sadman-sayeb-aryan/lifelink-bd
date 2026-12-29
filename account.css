@@ -18,3 +18,9 @@
 #acc .menu{padding:4px 16px}#acc .menu a{display:flex;justify-content:space-between;align-items:center;min-height:52px;text-decoration:none;font-weight:600;border-bottom:1px solid var(--line)}
 #acc .menu a:last-child{border:0}#acc .menu a:after{content:"›";font-size:22px;color:var(--mute)}
 #acc details{padding:0 16px;margin:0 0 12px;box-shadow:none}#acc summary{min-height:52px;display:flex;align-items:center;color:var(--red)}#acc details>div{padding-bottom:16px}
+#acc .brand{text-align:center;margin-bottom:8px}#acc .brand img{width:64px;height:64px}#acc .brand h1{margin:6px 0 0}
+#acc .center{text-align:center}
+#acc .alert{background:var(--soft);border:1px solid var(--red);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600}
+#acc .google{background:var(--card);color:var(--ink);border:1px solid var(--line);gap:10px}#acc .google b{font-size:20px;color:#4285f4}
+#acc .or{text-align:center;color:var(--mute);font-size:13px;margin:10px 0}
+#acc meter{width:100%;height:10px;margin-top:8px}

@@ -26,13 +26,16 @@ html nav.tabs.has-glide a[href].on{color:#fff!important}
 .auth-tabs.has-glide button.on{color:var(--red)}
 
 /* Toggle switches with squash */
+#fDonor .loc{grid-column:1/-1;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+#fDonor .loc .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}
+#fDonor .loc p{margin:6px 0 0;font-size:13px;color:var(--mute)}
 #act button.nsw{display:flex;width:100%;justify-content:space-between;gap:12px;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none;opacity:1}
-.sw-track,#act .sw input{appearance:none;-webkit-appearance:none;position:relative;flex:none;display:block;width:56px;height:32px;min-height:32px;margin:0;padding:0;border:0;border-radius:99px;background:#8a8288;cursor:pointer;transition:background .25s}
-.sw-track:after,#act .sw input:after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:99px;background:#fff;box-shadow:0 2px 5px #0005;transition:left .32s cubic-bezier(.34,1.56,.64,1),width .2s}
-.nsw[aria-checked=true] .sw-track,#act .sw input:checked{background:var(--red)}
-.nsw[aria-checked=true] .sw-track:after,#act .sw input:checked:after{left:27px}
-.nsw:not(:disabled):active .sw-track:after,#act .sw input:active:after{width:32px}
-.nsw[aria-checked=true]:not(:disabled):active .sw-track:after,#act .sw input:checked:active:after{left:21px}
-.nsw.squash .sw-track:after,#act .sw input.squash:after{animation:knob-squash .4s ease}
+.sw-track,:is(#act,#fDonor) .sw input{appearance:none;-webkit-appearance:none;position:relative;flex:none;display:block;width:56px;height:32px;min-height:32px;margin:0;padding:0;border:0;border-radius:99px;background:#8a8288;cursor:pointer;transition:background .25s}
+.sw-track:after,:is(#act,#fDonor) .sw input:after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:99px;background:#fff;box-shadow:0 2px 5px #0005;transition:left .32s cubic-bezier(.34,1.56,.64,1),width .2s}
+.nsw[aria-checked=true] .sw-track,:is(#act,#fDonor) .sw input:checked{background:var(--red)}
+.nsw[aria-checked=true] .sw-track:after,:is(#act,#fDonor) .sw input:checked:after{left:27px}
+.nsw:not(:disabled):active .sw-track:after,:is(#act,#fDonor) .sw input:active:after{width:32px}
+.nsw[aria-checked=true]:not(:disabled):active .sw-track:after,:is(#act,#fDonor) .sw input:checked:active:after{left:21px}
+.nsw.squash .sw-track:after,:is(#act,#fDonor) .sw input.squash:after{animation:knob-squash .4s ease}
 @keyframes knob-squash{40%{scale:1.35 .72}70%{scale:.92 1.08}}
-@media(prefers-reduced-motion:reduce){.has-glide>.glide,.sw-track:after,#act .sw input:after{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){.has-glide>.glide,.sw-track:after,:is(#act,#fDonor) .sw input:after{animation:none!important;transition:none!important}}

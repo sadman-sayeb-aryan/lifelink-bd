@@ -25,6 +25,6 @@ document.addEventListener("click",e=>{const a=e.target.closest("nav.tabs a");
  if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||reduce.matches||a.hasAttribute("aria-current"))return;
  e.preventDefault();clearTimeout(timer);const box=a.parentElement;box.target=a;place(box);timer=setTimeout(()=>location.href=a.href,230)});
 addEventListener("pageshow",()=>{document.querySelectorAll("nav.tabs").forEach(b=>b.target=null);queue()});
-document.addEventListener("change",e=>{const i=e.target;if(!i.matches("#act .sw input"))return;i.classList.remove("squash");i.offsetWidth;i.classList.add("squash")});
+document.addEventListener("change",e=>{const i=e.target;if(!i.matches(":is(#act,#fDonor) .sw input"))return;i.classList.remove("squash");i.offsetWidth;i.classList.add("squash")});
 // iOS only shows :active styles when a touch listener exists
 document.addEventListener("touchstart",()=>{},{passive:true})})();

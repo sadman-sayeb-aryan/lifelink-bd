@@ -46,8 +46,8 @@ header.w{border-top:0}.banner,.h .h-hero{background:var(--soft);color:var(--ink)
 .auth-tabs button{background:none;border:0;color:var(--mute);min-height:42px}.auth-tabs button:hover{background:#fff6;box-shadow:none;transform:none}.auth-tabs button[aria-selected=true]{background:var(--card);color:var(--red);box-shadow:0 2px 8px #0001}
 [data-page=account] #fMail{display:grid;gap:14px;padding:20px 24px 24px}#fMail .show{display:flex;gap:8px;align-items:center;font-weight:400}#fMail .show input{width:18px!important;min-height:18px}
 /* light and dark mode */
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark;--card:#22181b;--ink:#fbf3f4;--mute:#c9b8bb;--bg:#140e10;--line:#432e34;--soft:#38181f;--red:#d9243f;--deep:#ffd3d8;--accent:#ff6b7d}
+:root[data-theme=light]{color-scheme:light;--tint:#FDE8EA;--green:#168653}
+:root[data-theme=dark]{color-scheme:dark;--tint:#38181f;--card:#22181b;--ink:#fbf3f4;--mute:#c9b8bb;--bg:#140e10;--line:#432e34;--soft:#38181f;--red:#d9243f;--deep:#ffd3d8;--accent:#ff6b7d}
 [data-theme=dark] header b,[data-theme=dark] footer a,[data-theme=dark] header nav a[aria-current],[data-theme=dark] .tabs a[aria-current],[data-theme=dark] .h-hero h3,[data-theme=dark] .side-nav a[aria-current]{color:#ff8593!important}
 [data-theme=dark] .h-art g{fill:#f3d7da}
 /* bright white buttons */

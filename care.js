@@ -15,14 +15,20 @@ document.head.insertAdjacentHTML("beforeend",`<style>
  .guest-now header>a[href="search.html"],.guest-now header #bell{display:none}}
 @media(max-width:380px){header.w{padding-inline:10px!important;gap:6px!important}header b{font-size:16px!important}#signin{padding:0 10px}}
 </style>`);
-// Sign in shows only to signed-out visitors
-document.querySelector("header")?.insertAdjacentHTML("beforeend",`<a id="signin" href="account.html" data-bn="লগইন">Sign in</a>`);
 let signed=false;
 function label(){document.body.classList.toggle("guest-now",!signed&&document.body.dataset.page!=="account");
  document.querySelectorAll('nav a[href="account.html"]').forEach(a=>{if(a.closest(".side-nav"))return;
   a.dataset.en=signed?"Account":"Sign in";a.dataset.bn=signed?"অ্যাকাউন্ট":"লগইন";a.textContent=bn?a.dataset.bn:a.dataset.en})}
 db.auth.onAuthStateChange((_,s)=>{signed=!!s;setTimeout(label)});
 document.getElementById("lang")?.addEventListener("click",()=>setTimeout(label));
+// Registered donors: menu opens their donor ID, and the donor form shows saved details
+db.auth.onAuthStateChange((_,s)=>setTimeout(async()=>{if(!s)return;
+ const{data:p}=await db.from("donor_profiles").select("*").eq("user_id",s.user.id).maybeSingle();if(!p)return;
+ document.querySelectorAll('nav a[href="donor.html"]').forEach(a=>{a.href="card.html";a.dataset.en="Donor ID";a.dataset.bn="দাতা আইডি";a.textContent=bn?a.dataset.bn:a.dataset.en});
+ const f=document.getElementById("fDonor");if(!f)return;const e=f.elements;
+ e.name.value=p.display_name;e.group.value=p.abo+p.rh;e.last.value=p.last_donation||"";e.radius.value=p.radius_km;
+ e.available.checked=p.available;e.consent.checked=p.consent_alerts;
+ const o=[...e.place.options].find(o=>P[o.value]&&P[o.value][0]===p.area&&P[o.value][1]===p.district);if(o)e.place.value=o.value}));
 // Donor coordination and timeline
 const list=document.getElementById("list");if(!list)return;
 const EV={created:["Request created","অনুরোধ তৈরি"],donors_notified:["Donors notified","দাতাদের জানানো হয়েছে"],accepted:["Donor accepted","দাতা রাজি"],

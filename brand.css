@@ -58,6 +58,3 @@ button.alt:hover,.btn.line:hover,.h .h-hero .ghost:hover,#theme:hover,#lang:hove
 @media(max-width:600px){header.w{flex-wrap:nowrap;gap:8px;padding-inline:14px}header b{font-size:18px}
  header>a[href="search.html"]{font-size:0!important;margin-left:auto;padding:8px;text-decoration:none}header>a[href="search.html"]:before{content:"";display:block;width:14px;height:14px;border:2.500px solid var(--ink);border-radius:50%;box-shadow:5px 5px 0 -3.500px var(--ink)}
  header #theme,header #bell{margin-left:0}#theme{width:42px;min-height:42px}#lang{min-height:42px;padding:6px 10px}#bell{padding:6px}}
-/* solid strip so scrolled text doesn't show behind the phone's clock and battery */
-body::before{content:"";position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top,0px),6px);background:var(--card);z-index:30;pointer-events:none}
-html #act .seg.has-glide{top:max(env(safe-area-inset-top,0px),6px)}

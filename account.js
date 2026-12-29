@@ -5,10 +5,11 @@ const back=location.href.split(/[?#]/)[0];
 const fromLink=/access_token=|[?&]code=/.test(location.hash+location.search)&&!/type=recovery/.test(location.hash);
 let view="in",recovery=false,D=null,photo="",seq=0,sent=null,formError="",googleOn=false,busy=false,wait=0,clock;
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
-// Remember which page sent the person here, so sign-in can take them back (kept 1 hour)
+// The page that sent the person here. Saved only if they turn out to be signed out.
+let cameFrom=null;
 try{const r=new URL(document.referrer),page=r.pathname.split("/").pop();
- if(r.origin===location.origin&&/^(request|donor|search|activity|notifications|card)\.html$/.test(page))store.set("ll_next",JSON.stringify({page,at:Date.now()}))}catch{}
-function nextPage(){try{const n=JSON.parse(store.get("ll_next"));return n&&Date.now()-n.at<36e5?n.page:null}catch{return null}}
+ if(r.origin===location.origin&&/^(request|donor|search|activity|notifications|card)\.html$/.test(page))cameFrom=page}catch{}
+function nextPage(){try{const n=JSON.parse(store.get("ll_return"));return n&&Date.now()-n.at<36e5?n.page:null}catch{return null}}
 // Supabase error wording, in plain language
 const ERRORS=[[/invalid login credentials/i,"Wrong email or password.","ইমেইল বা পাসওয়ার্ড ভুল।"],[/email not confirmed/i,"Confirm your email first. Check your inbox.","আগে ইমেইল নিশ্চিত করুন। ইনবক্স দেখুন।"],[/already registered|already exists/i,"This email already has an account. Sign in instead.","এই ইমেইলে অ্যাকাউন্ট আছে। লগইন করুন।"],[/rate limit|too many|security purposes/i,"Too many tries. Wait a few minutes and try again.","অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে করুন।"],[/password should|weak password|at least/i,"Choose a stronger password.","আরও শক্ত পাসওয়ার্ড দিন।"],[/not authorized|error sending/i,"We couldn't send the email. Please contact support.","ইমেইল পাঠানো যায়নি। সহায়তায় যোগাযোগ করুন।"],[/fetch|network/i,"No connection. Check your internet and try again.","ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"]];
 const plain=m=>{const e=ERRORS.find(x=>x[0].test(m));return e?t(e[1],e[2]):m};
@@ -127,8 +128,9 @@ let last;
 db.auth.onAuthStateChange((ev,s)=>setTimeout(()=>{user=s?.user||null;if(ev==="PASSWORD_RECOVERY"){recovery=true;last=user?.id;return draw()}
  const id=user?.id||null;if(id===last)return;const first=last===undefined;last=id;
  // Already signed in when the page opened: the person came to see their profile, so stay here
- if(first&&id&&!fromLink)store.set("ll_next",null);
- const next=id&&nextPage();if(next){store.set("ll_next",null);return location.replace(next)}
+ if(first&&id&&!fromLink)store.set("ll_return",null);
+ if(first&&!id&&cameFrom){store.set("ll_return",JSON.stringify({page:cameFrom,at:Date.now()}));draw()}
+ const next=id&&nextPage();if(next){store.set("ll_return",null);return location.replace(next)}
  load()},0));
 for(const n of["online","offline"])addEventListener(n,()=>{const o=document.getElementById("offline");if(o)o.hidden=navigator.onLine});
 // Show the Google button only when Google sign-in is switched on in Supabase

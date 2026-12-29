@@ -63,3 +63,12 @@ header nav:not(.tabs){display:none}header{padding-top:calc(12px + env(safe-area-
 .skel{height:110px;margin:14px 0;border-radius:16px;background:var(--line);animation:pulse 1.2s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.4}}
 #dash,.auth form{margin-top:18px}#dash label{margin-bottom:8px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}@view-transition{navigation:none}}
+
+/* app feel: no pull-to-refresh, bounce or tap flash */
+html,body{overscroll-behavior:none}
+a,button,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+header,nav{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media(max-width:720px){
+nav.tabs{left:0;right:0;bottom:0;border-radius:0;border-width:1px 0 0;box-shadow:none;padding:6px 4px calc(6px + env(safe-area-inset-bottom));align-items:stretch}
+nav.tabs a{border-radius:12px;min-width:0}
+}

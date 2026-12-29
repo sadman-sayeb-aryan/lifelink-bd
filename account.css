@@ -1,0 +1,20 @@
+/* Account page: phone first */
+[data-page=account] main{display:block;min-height:65vh}[data-page=account] main.w{padding-inline:14px}[data-page=account] main section{padding:14px 0}
+#acc{max-width:480px;margin:auto}
+#acc .box,#acc form{display:block;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 12px;box-shadow:none}
+#acc h1{font-size:26px;text-align:center}#acc h2{font-size:17px;margin:0 0 4px}
+#acc label{margin-top:12px}#acc p{margin:8px 0 0;overflow-wrap:anywhere}#acc .sub{font-size:13px;color:var(--mute)}
+#acc button,#acc .btn{width:100%;min-height:50px;margin:12px 0 0;border-radius:12px}
+#acc .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}#acc .seg button{margin:0;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+#acc .seg button[aria-selected=true]{background:var(--red);border-color:var(--red);color:#fff}
+#acc .show{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500}#acc .show input{width:22px;min-height:22px;flex:none}
+#acc .profile{text-align:center}
+#acc .photo{position:relative;display:inline-block;width:104px;margin:0;cursor:pointer}
+#acc .photo img,#acc .photo .none{width:104px;height:104px;border-radius:50%;object-fit:cover;border:3px solid var(--red);background:var(--soft);display:grid;place-items:center;font-size:40px;color:var(--red)}
+#acc .photo span:last-child{display:block;font-size:13px;color:var(--red);margin-top:4px}
+#acc .photo input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}#acc .photo:focus-within{outline:3px solid var(--red)}
+#acc .chips{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:8px}#acc .chips b{background:var(--soft);color:var(--red);border-radius:20px;padding:3px 12px;font-size:13px}
+#acc .todo{border:2px solid var(--red)}
+#acc .menu{padding:4px 16px}#acc .menu a{display:flex;justify-content:space-between;align-items:center;min-height:52px;text-decoration:none;font-weight:600;border-bottom:1px solid var(--line)}
+#acc .menu a:last-child{border:0}#acc .menu a:after{content:"›";font-size:22px;color:var(--mute)}
+#acc details{padding:0 16px;margin:0 0 12px;box-shadow:none}#acc summary{min-height:52px;display:flex;align-items:center;color:var(--red)}#acc details>div{padding-bottom:16px}

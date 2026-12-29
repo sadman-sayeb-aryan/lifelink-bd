@@ -8,8 +8,20 @@ let pushOn=false;
 // This phone's current notification subscription, if any
 const getSub=async()=>("serviceWorker" in navigator&&"PushManager" in window&&Notification.permission==="granted")?(await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription():null;
 const checkPush=async()=>{try{pushOn=!!(await getSub())}catch{pushOn=false}};
+let pushErr="";
+const supported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+async function enable(){
+ if(!supported())throw new Error(t("This browser can't show notifications. Open the site in Chrome. On iPhone, add it to the Home Screen first.","এই ব্রাউজারে নোটিফিকেশন চলে না। Chrome-এ খুলুন। আইফোনে আগে Home Screen-এ যোগ করুন।"));
+ if(await Notification.requestPermission()!=="granted")throw new Error(t("Notifications are blocked. Allow them for this site in your browser settings.","নোটিফিকেশন বন্ধ করা আছে। ব্রাউজার সেটিংসে অনুমতি দিন।"));
+ await navigator.serviceWorker.register("sw.js");const reg=await navigator.serviceWorker.ready;
+ const key=Uint8Array.from(atob(VAPID_PUBLIC.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+ const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key}),j=sub.toJSON();
+ const {error}=await db.rpc("save_sub",{p_endpoint:j.endpoint,p_key:j.keys.p256dh,p_auth:j.keys.auth,p_lang:bn?"bn":"en"});
+ if(error){await sub.unsubscribe();throw new Error(error.message)}}
 // Once unsubscribed, send-push deletes the saved row the next time it tries this phone
-async function togglePush(){if(pushOn){const s=await getSub();if(s&&!await s.unsubscribe())throw new Error(t("Could not turn off. Try again.","বন্ধ করা যায়নি। আবার চেষ্টা করুন।"));say(t("Notifications are off.","নোটিফিকেশন বন্ধ হয়েছে।"))}else await enablePush()}
+async function togglePush(){pushErr="";
+ if(pushOn){const s=await getSub();if(s&&!await s.unsubscribe())throw new Error(t("Could not turn off. Try again.","বন্ধ করা যায়নি। আবার চেষ্টা করুন।"));say(t("Notifications are off.","নোটিফিকেশন বন্ধ হয়েছে।"))}
+ else{await enable();say(t("Notifications are on.","নোটিফিকেশন চালু হয়েছে।"))}}
 const L=p=>t(...p);
 const when=d=>new Date(d).toLocaleString(bn?"bn-BD":"en-BD",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
 const tag=(c,x)=>`<span class="tag ${c}">${x}</span>`;
@@ -20,12 +32,12 @@ async function get(q){const {data,error}=await q;if(error)throw error;return dat
 const soft=q=>q.then(r=>r.error?null:r.data);
 
 async function fetchAll(uid){
- const [inc,rows,count,profile,hist,track,roles]=await Promise.all([
+ const [inc,rows,count,profile,hist,track,roles,trips]=await Promise.all([
   get(db.rpc("incoming_requests")),
   get(db.from("blood_requests").select("*").eq("requester",uid).order("created_at",{ascending:false}).limit(size+1)),
   get(db.rpc("my_donations")),
   soft(db.from("donor_profiles").select("*").eq("user_id",uid).maybeSingle()),
-  soft(db.rpc("my_history")),soft(db.rpc("tracking")),soft(db.rpc("my_roles"))]);
+  soft(db.rpc("my_history")),soft(db.rpc("tracking")),soft(db.rpc("my_roles")),soft(db.rpc("trips"))]);
  const own=rows.slice(0,size),ids=[...new Set([...own.map(r=>r.id),...inc.map(r=>r.request_id)])];
  const extras=(ids.length&&await soft(db.rpc("request_extras",{ids})))||[];
  await Promise.all([...own.map(async r=>{
@@ -43,13 +55,13 @@ async function fetchAll(uid){
    r.map="https://www.google.com/maps/search/?api=1&query="+q;
    if(r.my_response==="accepted")r.co=await soft(db.rpc("coordination",{rid:r.request_id}))})]);
  let admin=[];if(roles?.admin)admin=(await soft(db.rpc("admin_list")))||[];
- return {inc,own,more:rows.length>size,count,profile,hist:hist||[],track:track||[],roles:roles||{},extras:Object.fromEntries(extras.map(x=>[x.id,x])),admin}}
+ return {trips:trips||[],inc,own,more:rows.length>size,count,profile,hist:hist||[],track:track||[],roles:roles||{},extras:Object.fromEntries(extras.map(x=>[x.id,x])),admin}}
 
 function top(){const p=D.profile;
  if(!p)return `<div class="box"><h3>${t("Become a donor","রক্তদাতা হোন")}</h3><p class="sub">${t("Create a donor profile to get nearby requests.","কাছের অনুরোধ পেতে দাতা প্রোফাইল তৈরি করুন।")}</p><a class="btn wide" href="donor.html">${t("Create donor profile","প্রোফাইল তৈরি করুন")}</a></div>`;
  const next=p.last_donation?Date.parse(p.last_donation)+120*864e5:0;
  return `<div class="box"><div class="head"><span class="grp">${esc(p.abo+p.rh)}</span><div><h3>${esc(p.display_name)}</h3><p class="sub">${t("Confirmed donations","নিশ্চিত রক্তদান")}: ${D.count||0}</p></div></div>
- <label class="sw">${t("Available to donate","রক্ত দিতে প্রস্তুত")}<input type="checkbox" id="avail" ${p.available?"checked":""}></label>
+ <label class="sw">${t("Available to donate","রক্ত দিতে প্রস্তুত")}<input type="checkbox" id="avail" ${p.available&&!p.resume_on?"checked":""}></label>
  ${next>Date.now()?`<p class="sub">${t("Alerts resume","বার্তা আবার আসবে")}: ${new Date(next).toLocaleDateString(bn?"bn-BD":"en-GB")}. ${t("The blood centre decides eligibility.","যোগ্যতা রক্তকেন্দ্র ঠিক করবে।")}</p>`:""}</div>`}
 
 function head(group,title,sub){return `<div class="head"><span class="grp">${esc(group)}</span><div><h3>${esc(title)}</h3><p class="sub">${sub}</p></div></div>`}
@@ -64,6 +76,8 @@ function incoming(r){const id=r.request_id,x=D.extras[id],mine=D.track.find(v=>v
  if(a==="accepted"){
   if(r.co?.my_role&&!r.co.closed)h+=`<p><b>${r.co.my_role==="backup"?t("You are a backup donor. Wait for a call before travelling.","আপনি বিকল্প দাতা। ফোন পাওয়ার পর রওনা দিন।"):t("You are a confirmed donor.","আপনি নিশ্চিত দাতা।")}</b></p>`;
   if(mine){h+=mine.progress?`<p>${L(EV[mine.progress])}</p>`:"";h+=`<div class="row">${!mine.progress?B("on_way",id,t("I'm on my way","আমি আসছি")):""}${mine.progress!=="arrived"?B("arrived",id,t("I have arrived","আমি পৌঁছেছি"),mine.progress?"":"alt"):""}</div>`}}
+ const trip=a==="accepted"&&D.trips.find(v=>v.request_id===id&&v.mine);
+ if(trip)h+=`<div class="row">${B("share",id,t("Share my location once","আমার অবস্থান একবার পাঠান"),"alt")}${trip.d_lat?B("stop",id,t("Stop sharing","শেয়ার বন্ধ"),"alt"):""}</div>`;
  if(a!=="declined")h+=`<a class="btn line wide" target="_blank" rel="noopener" href="${r.map}">${t("Get directions","দিকনির্দেশনা")}</a>`;
  return h+more("i"+id,t("More options","আরও"),`<div class="row">${a==="accepted"?B("no",id,t("Withdraw","সরে যান"),"alt"):""}${B("report",id,t("Report","রিপোর্ট"),"alt")}</div>`)+`</article>`}
 
@@ -74,6 +88,7 @@ function own(r){const x=D.extras[r.id],s=r.s,c=r.co;
  if(c)h+=`<div class="stats"><div><b>${c.contacted}</b>${t("Contacted","যোগাযোগ")}</div><div><b>${c.confirmed}/${c.units}</b>${t("Confirmed","নিশ্চিত")}</div><div><b>${c.backup}</b>${t("Backup","বিকল্প")}</div></div>`+(!c.closed&&c.confirmed>=c.units?`<p>${t("Enough donors confirmed. New alerts are paused.","যথেষ্ট দাতা নিশ্চিত। নতুন বার্তা বন্ধ।")}</p>`:"");
  (s?.accepted||[]).forEach(d=>{const p=(c?.people||[]).find(p=>p.name===d.name);
   h+=`<div class="person"><b>${esc(d.name)}</b> · ${d.distance_km} km<p class="sub">${p?L(p.role==="backup"?["Backup","বিকল্প"]:["Confirmed","নিশ্চিত"])+(p.progress?" · "+L(EV[p.progress]):"")+" · ":""}${t("Past donations","আগের রক্তদান")}: ${d.count}</p><div class="row"><a class="btn" href="tel:${esc(d.phone)}">${t("Call","কল")} ${esc(d.phone)}</a>${d.donated?"":B("done",r.id,t("Blood received","রক্ত পেয়েছি"),"alt",`data-d="${esc(d.id)}"`)}</div>${d.donated?`<p>${t("Donation received ✓","রক্ত পাওয়া গেছে ✓")}</p>`:""}</div>`});
+ D.trips.filter(v=>v.request_id===r.id&&!v.mine&&v.d_lat).forEach(v=>h+=`<a class="btn line wide" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${+v.d_lat},${+v.d_lng}">${t("Donor's shared location","দাতার পাঠানো অবস্থান")}</a>`);
  if(s?.accepted?.length)h+=`<p class="sub">${t("Blood will be tested at the hospital.","হাসপাতালে রক্ত পরীক্ষা করা হবে।")}</p>`;
  if(r.active){h+=`<div class="row">${B("more",r.id,t("Notify more donors","আরও দাতাকে জানান"))}${c&&!(c.events||[]).some(e=>e.event==="hospital_contacted")?B("hospital",r.id,t("I called the hospital","হাসপাতালে জানিয়েছি"),"alt"):""}</div>`;
   h+=more("s"+r.id,t("Share request","শেয়ার করুন"),`<div class="row">${share(r).replace("<br>","")}</div>`);
@@ -89,7 +104,7 @@ async function details(el){const id=el.dataset.load;el.removeAttribute("data-loa
   (d?.accepted||[]).map(p=>B("fail",id,t("Did not work out with ","যোগাযোগ ব্যর্থ: ")+esc(p.name),"alt wide",`data-d="${esc(p.id)}"`)).join("")}
 
 function settings(){const R=D.roles,acts={report:[["dismiss","Dismiss"],["block_requester","Block requester"]],donor:[["verify","Verify"],["block","Block"]],org:[["approve","Approve"],["block","Block"]],blocked:[["unblock","Unblock"]]};
- let h=`<button type="button" class="wide ${pushOn?"alt":""}" data-a="push">${pushOn?t("Turn off notifications","নোটিফিকেশন বন্ধ করুন"):t("Turn on notifications","নোটিফিকেশন চালু করুন")}</button>`+
+ let h=`<button type="button" class="wide ${pushOn?"alt":""}" data-a="push">${pushOn?t("Turn off notifications","নোটিফিকেশন বন্ধ করুন"):t("Turn on notifications","নোটিফিকেশন চালু করুন")}</button><p class="sub" role="status">${t("Status on this phone","এই ফোনে অবস্থা")}: <b>${pushOn?t("On","চালু"):t("Off","বন্ধ")}</b>${pushErr?"<br>"+esc(pushErr):""}</p>`+
   (R.org?`<p><b>${esc(R.org.name)}</b>: ${R.org.approved?t("Verified organisation","যাচাইকৃত প্রতিষ্ঠান"):t("Waiting for approval","অনুমোদনের অপেক্ষায়")}</p>`:`<button type="button" class="alt wide" data-a="apply">${t("Register a hospital or blood bank","হাসপাতাল বা ব্লাড ব্যাংক নিবন্ধন")}</button>`);
  if(R.admin)h+=`<h2>Admin</h2>`+(D.admin.map(x=>`<div class="person"><b>${esc(x.kind)}</b>: ${esc(x.label)}<div class="row">${(acts[x.kind]||[]).map(a=>B("adm",x.id,a[1],"alt",`data-d="${a[0]}"`)).join("")}</div></div>`).join("")||"<p>Nothing to review.</p>");
  return more("settings",t("Notifications and more","নোটিফিকেশন ও অন্যান্য"),h)}
@@ -120,15 +135,17 @@ async function render(force){const n=++seq,uid=user?.id;
   draw()}catch(x){if(n!==seq)return;say(x.message);if(!D)root.innerHTML=`<div class="box empty">${t("Could not load. Check your connection.","লোড হয়নি। ইন্টারনেট দেখুন।")}<button type="button" class="wide" data-a="reload">${t("Try again","আবার চেষ্টা")}</button></div>`}}
 
 root.addEventListener("toggle",e=>{const d=e.target,k=d.dataset?.k;if(!k)return;d.open?open.add(k):open.delete(k);if(d.open)d.querySelectorAll("[data-load]").forEach(details)},true);
-root.addEventListener("change",async e=>{if(e.target.id!=="avail")return;const on=e.target.checked;const {error}=await db.from("donor_profiles").update({available:on}).eq("user_id",user.id);
- if(error){e.target.checked=!on;return say(error.message)}D.profile.available=on;say(t("Saved.","সংরক্ষিত।"))});
+root.addEventListener("change",async e=>{if(e.target.id!=="avail")return;const on=e.target.checked;const {error}=await (on?db.rpc("pause_until",{d:null}):db.from("donor_profiles").update({available:false}).eq("user_id",user.id));
+ if(error){e.target.checked=!on;return say(error.message)}D.profile.available=on;if(on)D.profile.resume_on=null;say(t("Saved.","সংরক্ষিত।"))});
 root.addEventListener("click",async e=>{const el=e.target.closest("[data-a]");if(!el)return;const {a,id,d}=el.dataset;
  if(a==="tab"){tab=id;return draw()}
  if(a==="older"){size+=PAGE;el.disabled=true;return render(true)}
  if(a==="reload")return render(true);
- if(a==="push"){el.disabled=true;try{await togglePush()}catch(x){say(x.message)}await checkPush();return draw()}
+ if(a==="push"){el.disabled=true;el.textContent=t("Please wait…","অপেক্ষা করুন…");try{await togglePush()}catch(x){pushErr=x.message;say(x.message)}await checkPush();return draw()}
  if(a==="cert")return certificate(D.profile.display_name,D.hist[id]);
  let q,msg;
+ if(a==="stop")q=()=>db.rpc("share_location",{rid:id,p_lat:null,p_lng:null});
+ if(a==="share")return navigator.geolocation.getCurrentPosition(async g=>{const {error}=await db.rpc("share_location",{rid:id,p_lat:g.coords.latitude,p_lng:g.coords.longitude});say(error?error.message:t("Location sent.","অবস্থান পাঠানো হয়েছে।"));render(true)},()=>say(t("Location not allowed.","অবস্থানের অনুমতি নেই।")),{enableHighAccuracy:true});
  if(a==="yes"||a==="no")q=()=>db.rpc("respond_to_request",{rid:id,accept:a==="yes"});
  if(a==="on_way"||a==="arrived")q=()=>db.rpc("set_progress",{rid:id,step:a});
  if(a==="done"){if(!confirm(t("Confirm that this donor gave blood?","এই দাতা রক্ত দিয়েছেন?")))return;q=()=>db.rpc("confirm_donation",{rid:id,p_donor:d});msg=t("Thank you. Donation recorded.","ধন্যবাদ। রক্তদান সংরক্ষিত।")}

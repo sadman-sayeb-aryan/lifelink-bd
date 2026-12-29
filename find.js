@@ -12,7 +12,7 @@ const rest=[...f.children].filter(c=>!first.includes(c)&&!second.includes(c));
 steps[0].append(...first);steps[1].append(...second);steps[2].append(...rest);
 const bar=el("div",{className:"fbar"});bar.append(tx("span","1. Blood","১. রক্ত"),tx("span","2. Hospital","২. হাসপাতাল"),tx("span","3. Time & send","৩. সময় ও পাঠান"));
 const back=tx("button","Back","পিছনে",{type:"button",className:"alt"}),next=tx("button","Next","পরবর্তী",{type:"button"}),nav=el("div",{className:"nav"});nav.append(back,next);
-const bank=tx("a","No donor nearby? See blood banks","কাছে দাতা নেই? ব্লাড ব্যাংক দেখুন",{href:"blood-banks.html",target:"_blank",hidden:true});f.append(bar,...steps,nav);
+const bank=tx("a","No donor nearby? See blood banks","কাছে দাতা নেই? ব্লাড ব্যাংক দেখুন",{href:"blood-banks.html",target:"_blank",hidden:true,className:"btn"});f.append(bar,...steps,nav);
 // hospital search
 const find=el("input",{type:"search",placeholder:T("Type to search hospitals","হাসপাতাল খুঁজুন"),ariaLabel:"Search hospitals"});box("hospital").before(find);
 find.oninput=()=>{const q=find.value.trim().toLowerCase(),sel=E.hospital,cur=sel.value;

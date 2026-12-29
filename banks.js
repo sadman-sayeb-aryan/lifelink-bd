@@ -14,8 +14,7 @@ function draw(){const s=q.value.trim().toLowerCase();q.placeholder=T("Search by 
   dir=el("a",{target:"_blank",rel:"noopener",textContent:T("Directions","যাওয়ার পথ"),href:"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(r.lat!=null?`${r.lat},${r.lng}`:`${r.name}, ${r.address||r.area}, Dhaka`)}),
   rep=el("button",{type:"button",className:"alt",textContent:T("Wrong number?","নম্বর ভুল?")});
   rep.onclick=async()=>{const {error}=await db.from("blood_bank_reports").insert({bank_id:r.id});say(!error||error.code==="23505"?T("Thank you. We will check it.","ধন্যবাদ। আমরা যাচাই করব।"):T("Sign in to report a number.","জানাতে লগইন করুন।"))};
-  const status=el("small",{textContent:r.checked_on?`${T("Last checked","শেষ যাচাই")}: ${r.checked_on}`:T("Not phone-checked by LifeLink. ","LifeLink ফোনে যাচাই করেনি। ")});
-  if(!r.checked_on&&r.source_url?.startsWith("https://"))status.append(el("a",{href:r.source_url,target:"_blank",rel:"noopener",textContent:T("Number source","নম্বরের উৎস")}));
+  const status=r.checked_on?el("small",{textContent:`${T("Last checked","শেষ যাচাই")}: ${r.checked_on}`}):"";
   const head=el("header",{}),acts=el("div",{className:"row"});head.append(el("b",{textContent:r.name}),el("span",{textContent:`${T(K[k][0],K[k][1])}, ${r.area}${me&&p?` (${p[2]?"":"≈"}${km(p).toFixed(1)} km)`:""}`}));acts.append(dir,rep);
   c.append(head,el("p",{textContent:[r.address||r.area,r.hours].filter(Boolean).join(", ")}),call,acts,status);return c}));
  if(!found.length)list.textContent=T("No blood bank listed here. Try Google Maps or the hospital blood bank. Emergency: 999.","তালিকায় নেই। গুগল ম্যাপ বা হাসপাতালে খোঁজ নিন। জরুরি: ৯৯৯।");

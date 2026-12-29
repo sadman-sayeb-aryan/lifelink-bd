@@ -1,0 +1,38 @@
+/* Button press squash */
+button,.btn{transition:background .2s,border-color .2s,box-shadow .2s,scale .3s cubic-bezier(.34,1.8,.64,1)}
+button:not(:disabled):not(.nsw):active,.btn:active{scale:1.04 .92;transition-duration:.08s}
+
+/* Gliding pill */
+.has-glide>.glide{position:absolute;left:0;top:0;z-index:0;border-radius:99px;background:var(--red);pointer-events:none;transition:transform .32s cubic-bezier(.3,1.25,.5,1),width .32s,height .32s,opacity .2s}
+.has-glide>.glide.moving{animation:glide-squash .32s ease}
+@keyframes glide-squash{45%{scale:1.18 .86}}
+.has-glide>a,.has-glide>button{position:relative;z-index:1}
+
+/* Bottom toolbar */
+@media(max-width:720px){
+html nav.tabs{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));padding:6px;border:2px solid var(--red);border-radius:99px;background:var(--card);box-shadow:0 10px 30px #6e0d2047,0 2px 8px #0003}
+html nav.tabs a[href]{font-size:12.5px!important;letter-spacing:-.02em;padding:4px 0!important;font-weight:800;border-radius:99px;min-height:50px;color:var(--ink)!important;background:transparent;transition:color .2s,scale .3s cubic-bezier(.34,1.8,.64,1)}
+html nav.tabs a[href]:active{scale:.9}
+html nav.tabs.has-glide a[href].on{color:#fff!important}
+}
+
+/* Segmented controls: Activity and Account */
+#act .seg.has-glide,#acc .seg.has-glide,.auth-tabs.has-glide{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px}
+#act .seg.has-glide{margin-block:8px;top:6px}
+#acc .seg.has-glide,.auth-tabs.has-glide{position:relative}
+.auth-tabs.has-glide{background:var(--soft)}.auth-tabs.has-glide>.glide{background:var(--card);box-shadow:0 2px 8px #0002}
+#act .seg.has-glide button,#acc .seg.has-glide button,.auth-tabs.has-glide button{background:transparent;border-color:transparent;box-shadow:none;border-radius:99px;color:var(--ink);transition:color .2s,scale .3s cubic-bezier(.34,1.8,.64,1)}
+#act .seg.has-glide button.on,#acc .seg.has-glide button.on{color:#fff}
+.auth-tabs.has-glide button.on{color:var(--red)}
+
+/* Toggle switches with squash */
+#act button.nsw{display:flex;width:100%;justify-content:space-between;gap:12px;margin-top:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none;opacity:1}
+.sw-track,#act .sw input{appearance:none;-webkit-appearance:none;position:relative;flex:none;display:block;width:56px;height:32px;min-height:32px;margin:0;padding:0;border:0;border-radius:99px;background:#8a8288;cursor:pointer;transition:background .25s}
+.sw-track:after,#act .sw input:after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:99px;background:#fff;box-shadow:0 2px 5px #0005;transition:left .32s cubic-bezier(.34,1.56,.64,1),width .2s}
+.nsw[aria-checked=true] .sw-track,#act .sw input:checked{background:var(--red)}
+.nsw[aria-checked=true] .sw-track:after,#act .sw input:checked:after{left:27px}
+.nsw:not(:disabled):active .sw-track:after,#act .sw input:active:after{width:32px}
+.nsw[aria-checked=true]:not(:disabled):active .sw-track:after,#act .sw input:checked:active:after{left:21px}
+.nsw.squash .sw-track:after,#act .sw input.squash:after{animation:knob-squash .4s ease}
+@keyframes knob-squash{40%{scale:1.35 .72}70%{scale:.92 1.08}}
+@media(prefers-reduced-motion:reduce){.has-glide>.glide,.sw-track:after,#act .sw input:after{animation:none!important;transition:none!important}}

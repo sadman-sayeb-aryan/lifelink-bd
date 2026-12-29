@@ -104,7 +104,7 @@ async function details(el){const id=el.dataset.load;el.removeAttribute("data-loa
   (d?.accepted||[]).map(p=>B("fail",id,t("Did not work out with ","যোগাযোগ ব্যর্থ: ")+esc(p.name),"alt wide",`data-d="${esc(p.id)}"`)).join("")}
 
 function settings(){const R=D.roles,acts={report:[["dismiss","Dismiss"],["block_requester","Block requester"]],donor:[["verify","Verify"],["block","Block"]],org:[["approve","Approve"],["block","Block"]],blocked:[["unblock","Unblock"]]};
- let h=`<button type="button" class="wide ${pushOn?"alt":""}" data-a="push">${pushOn?t("Turn off notifications","নোটিফিকেশন বন্ধ করুন"):t("Turn on notifications","নোটিফিকেশন চালু করুন")}</button><p class="sub" role="status">${t("Status on this phone","এই ফোনে অবস্থা")}: <b>${pushOn?t("On","চালু"):t("Off","বন্ধ")}</b>${pushErr?"<br>"+esc(pushErr):""}</p>`+
+ let h=`<button type="button" class="nsw" role="switch" aria-checked="${pushOn}" data-a="push"><span>${t("Notifications","নোটিফিকেশন")}</span><span class="sw-track" aria-hidden="true"></span></button><p class="sub" role="status">${t("Status on this phone","এই ফোনে অবস্থা")}: <b>${pushOn?t("On","চালু"):t("Off","বন্ধ")}</b>${pushErr?"<br>"+esc(pushErr):""}</p>`+
   (R.org?`<p><b>${esc(R.org.name)}</b>: ${R.org.approved?t("Verified organisation","যাচাইকৃত প্রতিষ্ঠান"):t("Waiting for approval","অনুমোদনের অপেক্ষায়")}</p>`:`<button type="button" class="alt wide" data-a="apply">${t("Register a hospital or blood bank","হাসপাতাল বা ব্লাড ব্যাংক নিবন্ধন")}</button>`);
  if(R.admin)h+=`<h2>Admin</h2>`+(D.admin.map(x=>`<div class="person"><b>${esc(x.kind)}</b>: ${esc(x.label)}<div class="row">${(acts[x.kind]||[]).map(a=>B("adm",x.id,a[1],"alt",`data-d="${a[0]}"`)).join("")}</div></div>`).join("")||"<p>Nothing to review.</p>");
  return more("settings",t("Notifications and more","নোটিফিকেশন ও অন্যান্য"),h)}
@@ -141,7 +141,9 @@ root.addEventListener("click",async e=>{const el=e.target.closest("[data-a]");if
  if(a==="tab"){tab=id;return draw()}
  if(a==="older"){size+=PAGE;el.disabled=true;return render(true)}
  if(a==="reload")return render(true);
- if(a==="push"){el.disabled=true;el.textContent=t("Please wait…","অপেক্ষা করুন…");try{await togglePush()}catch(x){pushErr=x.message;say(x.message)}await checkPush();return draw()}
+ if(a==="push"){el.disabled=true;const want=!pushOn,flip=on=>{el.setAttribute("aria-checked",on);el.classList.remove("squash");el.offsetWidth;el.classList.add("squash")};
+  flip(want);const shown=new Promise(r=>setTimeout(r,450));try{await togglePush()}catch(x){pushErr=x.message;say(x.message)}await checkPush();await shown;
+  if(pushOn!==want){flip(pushOn);await new Promise(r=>setTimeout(r,400))}return draw()}
  if(a==="cert")return certificate(D.profile.display_name,D.hist[id]);
  let q,msg;
  if(a==="stop")q=()=>db.rpc("share_location",{rid:id,p_lat:null,p_lng:null});

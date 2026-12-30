@@ -12,7 +12,7 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 .guest-now #signin{display:inline-flex}
 @media(max-width:720px){.tabs a{font-size:12px!important;min-height:48px;display:grid;place-items:center;padding:4px 2px!important;line-height:1.2}
  input,select,textarea{font-size:16px!important}
- .guest-now header>a[href="donors.html"],.guest-now header #bell{display:none}}
+ .guest-now header>a[href="search.html"],.guest-now header #bell{display:none}}
 @media(max-width:380px){header.w{padding-inline:10px!important;gap:6px!important}header b{font-size:16px!important}#signin{padding:0 10px}}
 </style>`);
 let signed=false;

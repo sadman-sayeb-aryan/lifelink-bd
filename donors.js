@@ -29,6 +29,7 @@ box.addEventListener("submit",async e=>{e.preventDefault();const f=e.target,b=f.
 document.querySelector("main").addEventListener("change",async e=>{if(e.target.id==="lst"){try{await call("set_listed",{on_:e.target.checked})}finally{reload()}}});
 $g("fg").innerHTML+=G.map(g=>`<option>${g}</option>`).join("");
 $g("fs").innerHTML+=P.map((p,i)=>`<option value="${i}">${esc(p[0])}</option>`).join("");
+const q=new URLSearchParams(location.search);if(G.includes(q.get("g")))$g("fg").value=q.get("g");if(P[q.get("a")])$g("fs").value=q.get("a");
 ["fg","fq","fs"].forEach(i=>$g(i).addEventListener("input",draw));
 $g("lang").addEventListener("click",()=>setTimeout(draw));
 db.auth.onAuthStateChange((_,s)=>setTimeout(()=>{signed=!!s;reload()},0))})();

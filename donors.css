@@ -15,3 +15,5 @@ a.num{padding:6px 14px;border-radius:999px;background:var(--green);color:#fff;te
 .fd header{display:block;background:var(--red);color:#fff;padding:14px 16px;margin:0}.fd header h2,.fd header p{margin:0;color:#fff}.fd header p{font-size:14px;margin-top:4px}
 .fd-body{padding:4px 12px 14px}.fd h3{display:flex;justify-content:space-between;gap:8px;margin:16px 0 6px}.fd h3 span{font-size:13px;font-weight:600;color:var(--mute)}
 .fd .empty .btn{display:inline-block;margin-top:10px}.fd .more{width:100%}
+.dl-link{display:flex;align-items:center;gap:14px;margin:18px 0;padding:14px 16px;border:2px solid var(--red);border-radius:18px;background:var(--tint);color:var(--ink);text-decoration:none}
+.dl-link>span:nth-child(2){flex:1}.dl-link b,.dl-link small{display:block}.dl-link b{color:var(--red);font-size:18px}.dl-link small{color:var(--mute)}.dl-link i{font-style:normal;font-size:30px;color:var(--red)}

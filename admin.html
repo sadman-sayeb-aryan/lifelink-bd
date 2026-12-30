@@ -4,8 +4,10 @@
 <form id="login"><input id="em" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button>Sign in</button></form>
 <div id="app" hidden><nav></nav><div id="view"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="captcha.js?v=1"></script>
 <script>
 const db=supabase.createClient("https://yjvheupupqnjxohpzpdy.supabase.co","sb_publishable_8ep-xEoMGm90mzNmAs4aIg_PQUn4ggo");
+guard(db);
 const $=s=>document.querySelector(s),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e},btn=(t,f)=>el("button",{type:"button",textContent:t,onclick:f});
 const say=t=>$("#msg").textContent=t,done=async q=>{const {error}=await q;say(error?error.message:"Saved.");return !error};
 const rows=async t=>{const {data,error}=await db.from(t).select("*").order("id",{ascending:false}).limit(200);if(error)say(error.message);return data||[]};
@@ -13,6 +15,13 @@ function kbForm(k={title:"",body:"",url:"",published:true}){const t=el("input",{
  return el("div",{className:"i"},t,b,u,el("label",{},p,"Published"),btn("Save",async()=>{const r={title:t.value,body:b.value,url:u.value,published:p.checked};if(await done(k.id?db.from("ai_kb").update(r).eq("id",k.id):db.from("ai_kb").insert(r)))tabs.Knowledge()}),k.id?btn("Delete",async()=>{if(await done(db.from("ai_kb").delete().eq("id",k.id)))tabs.Knowledge()}):"")}
 const show=(...n)=>$("#view").replaceChildren(...n),card=(...n)=>el("div",{className:"i"},...n);
 const tabs={
+async Reports(){const {data,error}=await db.rpc("admin_reports");if(error)return say(error.message);
+ const act=(a,id,label)=>btn(label,async()=>{if(a!=="dismiss"&&!confirm("Block this user? Their requests will be cancelled."))return;if(await done(db.rpc("admin_act",{act:a,target:id})))tabs.Reports()});
+ show(...(data.length?data.map(r=>card(`${r.reports} report(s) · ${r.hospital} (${r.status})\n${r.email} ${r.phone||""}\n${r.reasons}\n`,act("block_requester",r.request_id,"Block requester"),act("dismiss",r.request_id,"Dismiss"))):[card("No open reports.")]))},
+async Blocked(){const {data,error}=await db.rpc("admin_list");if(error)return say(error.message);
+ const q=el("input",{placeholder:"Email or 01XXXXXXXXX"});
+ show(card(q,btn("Block",async()=>{if(!q.value.trim()||!confirm("Block "+q.value+"?"))return;const {data:n,error}=await db.rpc("admin_block",{q:q.value});if(error)return say(error.message);await tabs.Blocked();say(n?"Blocked.":"No matching account.")})),
+  ...data.filter(x=>x.kind==="blocked").map(x=>card(x.label+" ",btn("Unblock",async()=>{if(await done(db.rpc("admin_act",{act:"unblock",target:x.id})))tabs.Blocked()}))))},
 async Settings(){const {data:s}=await db.from("ai_settings").select("*").single();const on=el("input",{type:"checkbox",checked:s.enabled}),lim=el("input",{type:"number",value:s.daily_limit,min:0}),bl=el("textarea",{value:s.blocked,placeholder:"Prohibited topics"});
  show(card(el("label",{},on,"Assistant enabled"),el("br"),"Daily message limit",lim,bl,btn("Save",()=>done(db.from("ai_settings").update({enabled:on.checked,daily_limit:+lim.value,blocked:bl.value}).eq("id",1)))),card("Provider, model and API key are Supabase secrets (AI_URL, AI_MODEL, AI_KEY)."))},
 async Knowledge(){show(kbForm(),...(await rows("ai_kb")).map(kbForm))},
@@ -21,6 +30,6 @@ async Usage(){const n=async(f)=>{let q=db.from("ai_log").select("id",{count:"exa
 async Feedback(){show(...(await rows("ai_feedback")).map(f=>card(`${f.helpful?"Helpful":"Unhelpful"}\nQ: ${f.question}\nA: ${f.answer}`)))},
 async Support(){show(...(await rows("ai_tickets")).map(x=>card(`${x.category} (${x.status}) ${x.at}\n${x.message}\nUser: ${x.user_id}\n`,btn(x.status==="open"?"Close":"Reopen",async()=>{if(await done(db.from("ai_tickets").update({status:x.status==="open"?"closed":"open"}).eq("id",x.id)))tabs.Support()}))))}};
 Object.keys(tabs).forEach(k=>$("nav").append(btn(k,()=>{say("");tabs[k]()})));$("nav").append(btn("Sign out",async()=>{await db.auth.signOut({scope:"local"});location.reload()}));
-async function enter(){const {data:{session}}=await db.auth.getSession();if(!session)return;const {data}=await db.rpc("is_admin");if(!data)return say("This account has no access.");say("");$("#login").hidden=true;$("#app").hidden=false;tabs.Settings()}
+async function enter(){const {data:{session}}=await db.auth.getSession();if(!session)return;const {data}=await db.rpc("is_admin");if(!data)return say("This account has no access.");say("");$("#login").hidden=true;$("#app").hidden=false;tabs.Reports()}
 $("#login").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$("#em").value,password:$("#pw").value});error?say(error.message):enter()};enter();
 </script>

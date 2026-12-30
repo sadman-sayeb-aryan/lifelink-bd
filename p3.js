@@ -23,7 +23,8 @@ async function settings(uid){const box=$i("prefs");if(!box)return;
 // Donor search
 const sf=$i("sf");
 if(sf){$i("sg").innerHTML=G.map(g=>`<option>${g}</option>`).join("");const areas=P.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("");$i("sa").innerHTML=areas;
- sf.onsubmit=async e=>{e.preventDefault();const out=$i("sr"),p=P[$i("sa").value];out.textContent=T("Searching…","খোঁজা হচ্ছে…");
+ sf.onsubmit=async e=>{e.preventDefault();const out=$i("sr"),p=P[$i("sa").value];if(!(await db.auth.getSession()).data.session){out.innerHTML=`<p><a href="account.html">${T("Sign in to search donors.","দাতা খুঁজতে লগইন করুন।")}</a></p>`;return}
+  out.textContent=T("Searching…","খোঁজা হচ্ছে…");
   const {data,error}=await db.rpc("search_donors",{p_group:$i("sg").value,p_lat:p[2],p_lng:p[3],p_km:+$i("sk").value,p_area:$i("so").checked?p[0]:null,p_verified:$i("sv").checked,p_recent:$i("sc").checked});
   out.innerHTML=error?esc(error.message):data.length?data.map(d=>`<div class="item">${esc(d.area)} · ~${d.km} km${d.verified?" · Verified":""}${d.recent?" · Recently active":""}</div>`).join(""):`<p>${T("No matching available donors. Sign in and save your number to search.","কোনো দাতা পাওয়া যায়নি। লগইন করে নম্বর দিন।")}</p>`}}
 db.auth.onAuthStateChange((_,s)=>setTimeout(()=>{if(s){db.rpc("touch_active").then(()=>{});settings(s.user.id)}},0))})();

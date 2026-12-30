@@ -29,11 +29,10 @@ const send=f.querySelector("button:not([type=button]):not(.fs button[type])")||s
 let step=0,seq=0;
 function review(){const hosp=E.hospital.value==="other"?E.other.value:E.hospital.value;
  sum.textContent=`${E.group.value} · ${E.component.selectedOptions[0].text} · ${E.units.value} ${T("unit(s)","ব্যাগ")} · ${hosp}, ${E.place.selectedOptions[0].text} · ${E.when.value?new Date(E.when.value).toLocaleString(bn?"bn-BD":"en-BD"):T("time not set","সময় দিন")}`}
-async function nearby(){if(!db)return;const mine=++seq,p=P[E.place.value],g=E.group.value,at=window.pin||[p[2],p[3]],km=+(f.querySelector("select:not([name])")?.value||15);
+async function nearby(){if(!db)return;const mine=++seq;if(!(await db.auth.getSession()).data.session){count.hidden=true;return}const p=P[E.place.value],g=E.group.value,at=window.pin||[p[2],p[3]],km=+(f.querySelector("select:not([name])")?.value||15);
  const {data,error}=await db.rpc("donor_count",{p_abo:g.slice(0,-1),p_rh:g.slice(-1),p_component:E.component.value,p_lat:at[0],p_lng:at[1],p_km:km});
  if(mine!==seq)return;count.hidden=!!error||data===null;const n=data===0?T("No","কোনো"):data===1?T("Fewer than 5","৫ জনের কম"):data+"+";
- count.textContent=data===0?T("No matching donor found nearby. Also contact the hospital blood bank.","কাছাকাছি দাতা নেই। ব্লাড ব্যাংকেও যোগাযোগ করুন।"):`${n} ${T("matching donors nearby","উপযুক্ত দাতা কাছাকাছি")}`;
- if(!(await db.auth.getSession()).data.session)count.hidden=true}
+ count.textContent=data===0?T("No matching donor found nearby. Also contact the hospital blood bank.","কাছাকাছি দাতা নেই। ব্লাড ব্যাংকেও যোগাযোগ করুন।"):`${n} ${T("matching donors nearby","উপযুক্ত দাতা কাছাকাছি")}`;}
 function show(n){step=n;steps.forEach((s,i)=>s.hidden=i!==n);[...bar.children].forEach((s,i)=>s.classList.toggle("on",i===n));back.hidden=!n;next.hidden=n===2;if(n===2){review();nearby()}}
 function valid(){return[...steps[step].querySelectorAll("input,select,textarea")].every(x=>x.reportValidity())}
 next.onclick=()=>{if(!valid())return;if(step===1&&E.hospital.value==="other"&&!window.pinned)return say(T("Tap the map to mark the hospital.","ম্যাপে হাসপাতাল চিহ্নিত করুন।"));show(step+1)};

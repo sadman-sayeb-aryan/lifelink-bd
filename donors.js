@@ -1,7 +1,7 @@
 (()=>{const box=document.getElementById("dl");if(!box||!db)return;
 const T=(e,b)=>bn?b:e,$g=id=>document.getElementById(id);
 const E={PHONE_NUMBER_REQUIRED:["Save your mobile number in Account first.","আগে অ্যাকাউন্টে মোবাইল নম্বর দিন।"],DAILY_LIMIT:["You can send 5 requests a day.","দিনে ৫টি অনুরোধ পাঠানো যায়।"],ALREADY_ASKED:["You already asked this donor. Try again later.","এই দাতাকে আগেই অনুরোধ করেছেন।"],DONOR_UNAVAILABLE:["This donor is not available now.","এই দাতা এখন প্রস্তুত নন।"],NO_DONOR_PROFILE:["Create your donor profile first.","আগে দাতা প্রোফাইল তৈরি করুন।"]};
-let list=[],me=null,open="",signed=false;
+let list=[],me=null,open="",signed=false,hasNum=true;
 async function call(n,a){const {data,error}=await db.rpc(n,a);if(error){say(E[error.message]?T(...E[error.message]):error.message);throw error}return data}
 const btn=(a,id,en,b,cls="")=>`<button type="button" class="${cls}" data-a="${a}" data-id="${id}">${T(en,b)}</button>`;
 const drop=g=>`<span class="drop">${esc(g)}</span>`;
@@ -10,6 +10,7 @@ const S={pending:["Waiting for the donor","দাতার উত্তরের
 function draw(){
  if(!signed){box.innerHTML=`<p class="empty">${T("Sign in to see the donor list.","দাতা তালিকা দেখতে লগইন করুন।")} <a href="account.html">${T("Sign in","লগইন")}</a></p>`;$g("mine").innerHTML="";return}
  if(!me)return;
+ if(!hasNum){box.innerHTML=`<p class="empty">${T("Save your mobile number to see donors.","দাতা দেখতে মোবাইল নম্বর দিন।")} <a href="account.html">${T("Add number","নম্বর দিন")}</a></p>`;$g("mine").innerHTML="";return}
  const inc=me.incoming.map(r=>`<article class="dr"><div><b>${r.status==="pending"?T("Someone needs your number","কেউ আপনার নম্বর চাইছেন"):T("You shared your number","আপনি নম্বর দিয়েছেন")}</b><p>${esc(r.note)}</p></div><div class="act">${r.status==="pending"?btn("yes",r.id,"Accept","রাজি")+btn("no",r.id,"Decline","না","alt"):btn("no",r.id,"Stop sharing","বন্ধ করুন","alt")}</div></article>`).join("");
  const sent=me.sent.map(s=>`<article class="dr ${s.status}">${drop(s.grp)}<div><b>${esc(s.name)}</b><small>${esc(s.area)}</small>${phone(s)}<small>${T(...S[s.status])}</small></div><div class="act">${s.status==="pending"?btn("no",s.id,"Cancel","বাতিল","alt"):""}</div></article>`).join("");
  $g("mine").innerHTML=(inc?`<h2>${T("Requests for you","আপনার কাছে অনুরোধ")}</h2>${inc}`:"")+(sent?`<h2>${T("Your requests","আপনার অনুরোধ")}</h2>${sent}`:"")+
@@ -20,7 +21,7 @@ function draw(){
  let last="";
  box.innerHTML=rows.map(d=>{const s=me.sent.find(x=>x.donor===d.id),head=d.area===last?"":`<h3>${esc(last=d.area)}</h3>`;
   return head+`<article class="dr">${drop(d.grp)}<div><b>${esc(d.name)}${d.verified?" ✓":""}</b><small>${esc(d.area)}</small>${phone({})}</div><div class="act">${s&&(s.status==="pending"||s.status==="accepted")?`<em>${s.status==="pending"?T("Requested","অনুরোধ করা হয়েছে"):T("Accepted, see above","রাজি, উপরে দেখুন")}</em>`:d.ready?btn("open",d.id,"Request","অনুরোধ"):`<em>${T("Not available now","এখন প্রস্তুত নন")}</em>`}</div>${open===d.id?`<form data-id="${d.id}"><input name="note" minlength="5" maxlength="200" required placeholder="${T("Hospital and when you need blood","কোন হাসপাতাল, কখন রক্ত লাগবে")}"><button>${T("Send request","অনুরোধ পাঠান")}</button></form>`:""}</article>`}).join("")||`<p class="empty">${T("No donors match. Try another blood group or area, or send a blood request.","মিল পাওয়া যায়নি। অন্য গ্রুপ বা এলাকা দেখুন।")}</p>`}
-async function reload(){if(signed)[list,me]=await Promise.all([call("donor_directory"),call("my_contacts")]);draw()}
+async function reload(){if(signed){let c;[list,me,c]=await Promise.all([call("donor_directory"),call("my_contacts"),db.from("contacts").select("user_id").limit(1)]);hasNum=!!c.error||!!c.data.length}draw()}
 document.querySelector("main").addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;const {a,id}=b.dataset;
  if(a==="open"){open=open===id?"":id;draw();return box.querySelector("form input")?.focus()}
  b.disabled=true;try{await call("answer_contact",{p_id:+id,ok:a==="yes"});await reload()}finally{b.disabled=false}});

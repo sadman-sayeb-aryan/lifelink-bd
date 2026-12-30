@@ -1,5 +1,5 @@
 (()=>{const $i=i=>document.getElementById(i),T=(e,b)=>bn?b:e;
-if($i("sf")){const q=new URLSearchParams(location.search);if(q.get("g"))$i("sg").value=q.get("g");if(q.get("a"))$i("sa").value=q.get("a")}
+if($i("sf")){const q=new URLSearchParams(location.search);if(q.get("g"))$i("sg").value=q.get("g");if(q.get("a"))$i("sa").value=q.get("a");if(q.get("g")&&db)db.auth.getSession().then(()=>$i("sf").requestSubmit())}
 const f=$i("hs");if(!f)return;
 $i("ha").innerHTML=P.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("");
 f.onsubmit=e=>{e.preventDefault();const g=f.querySelector("[name=g]:checked");if(!g)return $i("herr").textContent=T("Choose a blood group first.","আগে রক্তের গ্রুপ বাছুন।");location.href=`search.html?g=${encodeURIComponent(g.value)}&a=${$i("ha").value}`};

@@ -31,7 +31,7 @@ function form(id,fn,needUser=true){if($(id))$(id).onsubmit=async e=>{e.preventDe
  if(!db)return say(t("Not connected yet. Nothing was sent. Add your Supabase keys.","এখনও সংযুক্ত নয়। কিছু পাঠানো হয়নি।"));
  if(needUser&&!user){say(t("Sign in first.","আগে লগইন করুন।"));return setTimeout(()=>location.href="account.html",1500)}
  if(needUser&&id!=="#fPhone"&&!hasPhone){say(t("Save your mobile number first.","আগে মোবাইল নম্বর সংরক্ষণ করুন।"));return setTimeout(()=>location.href="account.html",1500)}
- const b=e.target.querySelector("button");b.disabled=true;
+ const b=e.submitter||e.target.querySelector("button:not([type=button])");b.disabled=true;
  try{await fn(Object.fromEntries(new FormData(e.target)),e.target)}catch(x){say(x.message)}finally{b.disabled=false}}}
 
 const inApp=/FBAN|FBAV|FB_IAB|Instagram|Line\/|; wv\)/.test(navigator.userAgent);
@@ -52,6 +52,7 @@ form("#fDonor",async f=>{const p=P[f.place];
  const row={display_name:f.name,...group(f.group),area:p[0],district:p[1],lat:p[2],lng:p[3],radius_km:+f.radius,last_donation:f.last||null,available:!!f.available,consent_alerts:!!f.consent};
  const old=await run(db.from("donor_profiles").select("user_id").eq("user_id",user.id));
  await run(old.length?db.from("donor_profiles").update(row).eq("user_id",user.id):db.from("donor_profiles").insert({...row,user_id:user.id}));
+ if(row.available)await run(db.rpc("pause_until",{d:null}));
  say(t("Profile saved.","প্রোফাইল সংরক্ষিত।"))});
 
 const btn=(a,id,label)=>`<button data-a="${a}" data-id="${id}">${label}</button>`;
@@ -82,7 +83,7 @@ if($("#refresh"))$("#refresh").onclick=()=>user?load():say(t("Sign in first.","�
 if(db){let ch;db.auth.onAuthStateChange((_,s)=>setTimeout(()=>{user=s?.user||null;document.body.classList.toggle("signed",!!user);if($("#who2"))$("#who2").textContent=user?user.email:"";hasPhone=false;$("#fPhone")?.reset();
  if(user)db.from("contacts").select("phone").maybeSingle().then(({data})=>{if(data){hasPhone=true;if($("#fPhone"))$("#fPhone").phone.value=data.phone}});
  if(ch){db.removeChannel(ch);ch=null}
- if(user){load();ch=db.channel("n").on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+user.id},()=>{say(t("New update in My activity.","নতুন আপডেট এসেছে।"));load()}).subscribe()}
+ if(user){db.realtime.setAuth(s.access_token);load();ch=db.channel("n").on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+user.id},()=>{say(t("New update in My activity.","নতুন আপডেট এসেছে।"));load()}).subscribe()}
  else if($("#list"))$("#list").textContent=t("Sign in to see your requests and alerts.","অনুরোধ দেখতে লগইন করুন।")},0))}
 
 try{if(localStorage.lang==="bn")$("#lang").click();$("#lang").addEventListener("click",()=>localStorage.lang=bn?"bn":"en")}catch(e){}

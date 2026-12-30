@@ -20,7 +20,7 @@ function certificate(name,h){const c=document.createElement("canvas");c.width=12
  x.fillStyle="#FAFAF8";x.fillRect(0,0,1200,850);x.strokeStyle="#C62828";x.lineWidth=18;x.strokeRect(30,30,1140,790);x.textAlign="center";
  [["Certificate of Appreciation",56,190,"#7F1D1D"],["LifeLink BD thanks",30,300,"#202124"],[name,64,400,"#C62828"],["for donating blood",30,480,"#202124"],[h.hospital,34,545,"#202124"],[new Date(h.created_at).toLocaleDateString("en-GB"),28,610,"#202124"],["Confirmed by the requester. Not a medical document.",22,750,"#666"]].forEach(([s,z,y,col])=>{x.font=`600 ${z}px sans-serif`;x.fillStyle=col;x.fillText(s,600,y,1050)});
  const a=document.createElement("a");a.href=c.toDataURL();a.download="lifelink-certificate.png";a.click()}
-async function dash(u){if(!$("#mine"))return;let d=$("#dash");if(!d){d=document.createElement("div");d.id="dash";$("#list").before(d)}
+async function dash(u){if(!$("#mine")||!$("#list"))return;let d=$("#dash");if(!d){d=document.createElement("div");d.id="dash";$("#list").before(d)}
  if(!u){d.innerHTML="";return}
  const {data:p}=await db.from("donor_profiles").select("*").eq("user_id",u.id).maybeSingle();
  const {data:hist}=await db.rpc("my_history");

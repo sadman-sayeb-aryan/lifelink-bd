@@ -126,7 +126,7 @@ let holdTimer,held=null;
 function release(){clearTimeout(holdTimer);if(!held)return;held.classList.remove("holding");held.textContent=t("Hold to delete permanently","মুছতে চেপে ধরে রাখুন");held=null}
 function hold(el){if(held||el.disabled)return;held=el;el.classList.add("holding");el.textContent=t("Keep holding…","ধরে রাখুন…");
   holdTimer=setTimeout(async()=>{held=null;if(!el.isConnected)return;el.disabled=true;el.textContent=t("Deleting…","মোছা হচ্ছে…");
-    try{await get(db.rpc("delete_my_account"));await db.auth.signOut({scope:"local"});location.href="index.html"}
+    try{const uid=user.id;await get(db.rpc("delete_my_account"));await db.storage.from("avatars").remove([uid]);await db.auth.signOut({scope:"local"});location.href="index.html"}
     catch(x){el.disabled=false;el.classList.remove("holding");el.textContent=t("Hold to delete permanently","মুছতে চেপে ধরে রাখুন");say(x.message)}},2000)}
 root.addEventListener("pointerdown",e=>{const el=e.target.closest("[data-hold]");if(el&&e.button===0)hold(el)});
 for(const n of["pointerup","pointercancel","blur"])addEventListener(n,release);

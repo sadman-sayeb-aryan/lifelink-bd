@@ -1,0 +1,13 @@
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.filters input,.filters select{width:100%;box-sizing:border-box}
+#dl h3{margin:24px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--red)}
+.dr{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px;margin:10px 0;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.dr>div:not(.act){flex:1;min-width:150px}.dr b,.dr small{display:block}.dr small{color:var(--mute)}.dr p{margin:4px 0}
+.drop{width:46px;height:46px;flex:none;display:grid;place-items:center;background:var(--red);color:#fff;font-weight:800;font-size:15px;border-radius:4px 50% 50% 50%}
+.num{display:inline-block;margin:4px 0;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.num.hide{color:var(--mute);font-weight:600}
+a.num{padding:6px 14px;border-radius:999px;background:var(--green);color:#fff;text-decoration:none}
+.dr.accepted{border-color:var(--green)}
+.act{display:flex;gap:8px}.act button{width:auto}.act em{color:var(--mute)}
+.dr form{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}.dr form input{flex:1;min-width:200px}.dr form button{width:auto}
+.empty{padding:28px 14px;text-align:center;background:var(--tint);border-radius:16px}

@@ -11,6 +11,8 @@ const TEXT: Record<string, string[]> = {
   blood_needed: ["Blood needed near you", "আপনার কাছে রক্ত প্রয়োজন"],
   donor_accepted: ["A donor accepted", "একজন দাতা রাজি হয়েছেন"],
   confirm_donation: ["Please confirm your donation", "আপনার রক্তদান নিশ্চিত করুন"],
+  contact_request: ["Someone asked for your number", "কেউ আপনার নম্বর চাইছেন"],
+  contact_accepted: ["A donor shared their number", "একজন দাতা নম্বর দিয়েছেন"],
   donor_withdrew: ["A donor withdrew", "একজন দাতা সরে গেছেন"],
   request_updated: ["A request was updated", "অনুরোধ হালনাগাদ হয়েছে"],
   request_fulfilled: ["A request was fulfilled", "অনুরোধ পূরণ হয়েছে"],
@@ -25,7 +27,7 @@ Deno.serve(async (req) => {
   await Promise.all((data ?? []).map(async (s) => {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ body: TEXT[record.kind]?.[s.lang === "bn" ? 1 : 0] }), { urgency: "high", TTL: 3600 });
+        JSON.stringify({ body: TEXT[record.kind]?.[s.lang === "bn" ? 1 : 0], url: record.kind.startsWith("contact_") ? "donors.html" : "activity.html" }), { urgency: "high", TTL: 3600 });
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
       if (code === 404 || code === 410) await db.from("push_subs").delete().eq("endpoint", s.endpoint);

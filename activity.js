@@ -38,6 +38,7 @@ async function fetchAll(uid){
   get(db.rpc("my_donations")),
   soft(db.from("donor_profiles").select("*").eq("user_id",uid).maybeSingle()),
   soft(db.rpc("my_history")),soft(db.rpc("tracking")),soft(db.rpc("my_roles")),soft(db.rpc("trips"))]);
+ const claims=await soft(db.rpc("pending_claims"))||[];
  const own=rows.slice(0,size),ids=[...new Set([...own.map(r=>r.id),...inc.map(r=>r.request_id)])];
  const extras=(ids.length&&await soft(db.rpc("request_extras",{ids})))||[];
  await Promise.all([...own.map(async r=>{
@@ -48,14 +49,14 @@ async function fetchAll(uid){
    r.s=s;r.co=c;
    r.state=r.status==="cancelled"?"cancelled":r.fulfilled_at||s?.status==="completed"?"fulfilled":Date.parse(r.needed_by)<=Date.now()?"expired":r.status;
    if(r.state==="fulfilled")r.active=false;
-   r.confirm=(s?.accepted||[]).some(d=>!d.donated)&&!r.active&&r.state!=="cancelled"}),
+   r.confirm=(s?.accepted||[]).some(d=>!d.donated&&!d.waiting)&&!r.active&&r.state!=="cancelled"}),
   ...inc.map(async r=>{
    let q=encodeURIComponent(r.hospital+", "+r.area+", Bangladesh");
    if(r.my_response!=="declined"&&typeof H!=="undefined"&&!H.some(x=>x[0]===r.hospital)){const p=await soft(db.rpc("request_pin",{rid:r.request_id}));if(p)q=p.lat+","+p.lng}
    r.map="https://www.google.com/maps/search/?api=1&query="+q;
    if(r.my_response==="accepted")r.co=await soft(db.rpc("coordination",{rid:r.request_id}))})]);
  let admin=[];if(roles?.admin)admin=(await soft(db.rpc("admin_list")))||[];
- return {trips:trips||[],inc,own,more:rows.length>size,count,profile,hist:hist||[],track:track||[],roles:roles||{},extras:Object.fromEntries(extras.map(x=>[x.id,x])),admin}}
+ return {claims,trips:trips||[],inc,own,more:rows.length>size,count,profile,hist:hist||[],track:track||[],roles:roles||{},extras:Object.fromEntries(extras.map(x=>[x.id,x])),admin}}
 
 function top(){const p=D.profile;
  if(!p)return `<div class="box"><h3>${t("Become a donor","রক্তদাতা হোন")}</h3><p class="sub">${t("Create a donor profile to get nearby requests.","কাছের অনুরোধ পেতে দাতা প্রোফাইল তৈরি করুন।")}</p><a class="btn wide" href="donor.html">${t("Create donor profile","প্রোফাইল তৈরি করুন")}</a></div>`;
@@ -87,7 +88,7 @@ function own(r){const x=D.extras[r.id],s=r.s,c=r.co;
  <p><b>${t("Needed by","প্রয়োজন")}:</b> ${when(r.needed_by)}</p>`;
  if(c)h+=`<div class="stats"><div><b>${c.contacted}</b>${t("Contacted","যোগাযোগ")}</div><div><b>${c.confirmed}/${c.units}</b>${t("Confirmed","নিশ্চিত")}</div><div><b>${c.backup}</b>${t("Backup","বিকল্প")}</div></div>`+(!c.closed&&c.confirmed>=c.units?`<p>${t("Enough donors confirmed. New alerts are paused.","যথেষ্ট দাতা নিশ্চিত। নতুন বার্তা বন্ধ।")}</p>`:"");
  (s?.accepted||[]).forEach(d=>{const p=(c?.people||[]).find(p=>p.name===d.name);
-  h+=`<div class="person"><b>${esc(d.name)}</b> · ${d.distance_km} km<p class="sub">${p?L(p.role==="backup"?["Backup","বিকল্প"]:["Confirmed","নিশ্চিত"])+(p.progress?" · "+L(EV[p.progress]):"")+" · ":""}${t("Past donations","আগের রক্তদান")}: ${d.count}</p><div class="row"><a class="btn" href="tel:${esc(d.phone)}">${t("Call","কল")} ${esc(d.phone)}</a>${d.donated?"":B("done",r.id,t("Blood received","রক্ত পেয়েছি"),"alt",`data-d="${esc(d.id)}"`)}</div>${d.donated?`<p>${t("Donation received ✓","রক্ত পাওয়া গেছে ✓")}</p>`:""}</div>`});
+  h+=`<div class="person"><b>${esc(d.name)}</b> · ${d.distance_km} km<p class="sub">${p?L(p.role==="backup"?["Backup","বিকল্প"]:["Confirmed","নিশ্চিত"])+(p.progress?" · "+L(EV[p.progress]):"")+" · ":""}${t("Past donations","আগের রক্তদান")}: ${d.count}</p><div class="row"><a class="btn" href="tel:${esc(d.phone)}">${t("Call","কল")} ${esc(d.phone)}</a>${d.donated||d.waiting?"":B("done",r.id,t("Blood received","রক্ত পেয়েছি"),"alt",`data-d="${esc(d.id)}"`)}</div>${d.donated?`<p>${t("Donation received ✓","রক্ত পাওয়া গেছে ✓")}</p>`:d.waiting?`<p>${t("Waiting for the donor to confirm.","দাতার নিশ্চিতকরণের অপেক্ষায়।")}</p>`:""}</div>`});
  D.trips.filter(v=>v.request_id===r.id&&!v.mine&&v.d_lat).forEach(v=>h+=`<a class="btn line wide" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${+v.d_lat},${+v.d_lng}">${t("Donor's shared location","দাতার পাঠানো অবস্থান")}</a>`);
  if(s?.accepted?.length)h+=`<p class="sub">${t("Blood will be tested at the hospital.","হাসপাতালে রক্ত পরীক্ষা করা হবে।")}</p>`;
  if(r.active){h+=`<div class="row">${B("more",r.id,t("Notify more donors","আরও দাতাকে জানান"))}${c&&!(c.events||[]).some(e=>e.event==="hospital_contacted")?B("hospital",r.id,t("I called the hospital","হাসপাতালে জানিয়েছি"),"alt"):""}</div>`;
@@ -122,7 +123,8 @@ function draw(){if(!D)return;
  else{body=(D.hist.length?`<h2>${t("Your donations","আপনার রক্তদান")} (${D.hist.length})</h2>`+D.hist.map((x,i)=>`<div class="box"><h3>${esc(x.hospital)}</h3><p class="sub">${new Date(x.created_at).toLocaleDateString(bn?"bn-BD":"en-GB")}</p>${D.profile?B("cert",i,t("Download certificate","সার্টিফিকেট ডাউনলোড"),"alt wide"):""}</div>`).join(""):"")+
    (past.length?`<h2>${t("Past requests","আগের অনুরোধ")}</h2>`+past.map(own).join(""):"")||empty(t("Nothing here yet.","এখনও কিছু নেই।"));}
  if(D.more&&tab!=="me")body+=`<button type="button" class="alt wide" data-a="older">${t("Load older requests","আরও পুরোনো অনুরোধ")}</button>`;
- root.innerHTML=top()+(toConfirm&&tab!=="mine"?`<button type="button" class="wide" data-a="tab" data-id="mine" style="margin:0 0 8px">${t("Confirm a donation you received","পাওয়া রক্তদান নিশ্চিত করুন")}</button>`:"")+
+ const asks=D.claims.map(c=>`<div class="box wait"><h3>${esc(c.hospital)}</h3><p>${t("The requester says you gave blood. Is that right?","অনুরোধকারী জানিয়েছেন আপনি রক্ত দিয়েছেন। ঠিক কি?")}</p><div class="row">${B("gave",c.request_id,t("Yes, I donated","হ্যাঁ, দিয়েছি"))}${B("notgave",c.request_id,t("No","না"),"alt")}</div></div>`).join("");
+ root.innerHTML=top()+asks+(toConfirm&&tab!=="mine"?`<button type="button" class="wide" data-a="tab" data-id="mine" style="margin:0 0 8px">${t("Confirm a donation you received","পাওয়া রক্তদান নিশ্চিত করুন")}</button>`:"")+
   `<div class="seg" role="tablist">${seg.map(([k,l,n])=>`<button type="button" role="tab" aria-selected="${k===tab}" data-a="tab" data-id="${k}">${l}${n?`<i>${n}</i>`:""}</button>`).join("")}</div>${body}${settings()}<button type="button" class="alt wide" data-a="reload">${t("Refresh","রিফ্রেশ")}</button>`;
  root.querySelectorAll("details[open] [data-load]").forEach(details)}
 
@@ -150,7 +152,8 @@ root.addEventListener("click",async e=>{const el=e.target.closest("[data-a]");if
  if(a==="share")return navigator.geolocation.getCurrentPosition(async g=>{const {error}=await db.rpc("share_location",{rid:id,p_lat:g.coords.latitude,p_lng:g.coords.longitude});say(error?error.message:t("Location sent.","অবস্থান পাঠানো হয়েছে।"));render(true)},()=>say(t("Location not allowed.","অবস্থানের অনুমতি নেই।")),{enableHighAccuracy:true});
  if(a==="yes"||a==="no")q=()=>db.rpc("respond_to_request",{rid:id,accept:a==="yes"});
  if(a==="on_way"||a==="arrived")q=()=>db.rpc("set_progress",{rid:id,step:a});
- if(a==="done"){if(!confirm(t("Confirm that this donor gave blood?","এই দাতা রক্ত দিয়েছেন?")))return;q=()=>db.rpc("confirm_donation",{rid:id,p_donor:d});msg=t("Thank you. Donation recorded.","ধন্যবাদ। রক্তদান সংরক্ষিত।")}
+ if(a==="done"){if(!confirm(t("Confirm that this donor gave blood?","এই দাতা রক্ত দিয়েছেন?")))return;q=()=>db.rpc("confirm_donation",{rid:id,p_donor:d});msg=t("Sent. It counts once the donor confirms.","পাঠানো হয়েছে। দাতা নিশ্চিত করলে গণনা হবে।")}
+ if(a==="gave"||a==="notgave"){q=()=>db.rpc("donor_confirm_donation",{rid:id,ok:a==="gave"});msg=a==="gave"?t("Thank you. Donation recorded.","ধন্যবাদ। রক্তদান সংরক্ষিত।"):t("Saved.","সংরক্ষিত।")}
  if(a==="more")q=()=>db.rpc("notify_more",{rid:id});
  if(a==="hospital")q=()=>db.rpc("hospital_contacted",{rid:id});
  if(a==="cancel"){if(!confirm(t("Cancel this request?","অনুরোধটি বাতিল করবেন?")))return;q=()=>db.rpc("cancel_request",{rid:id})}

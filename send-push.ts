@@ -10,13 +10,17 @@ const TEXT: Record<string, string[]> = {
   can_donate_again: ["You can donate blood again", "আপনি আবার রক্ত দিতে পারেন"],
   blood_needed: ["Blood needed near you", "আপনার কাছে রক্ত প্রয়োজন"],
   donor_accepted: ["A donor accepted", "একজন দাতা রাজি হয়েছেন"],
+  confirm_donation: ["Please confirm your donation", "আপনার রক্তদান নিশ্চিত করুন"],
   donor_withdrew: ["A donor withdrew", "একজন দাতা সরে গেছেন"],
+  request_updated: ["A request was updated", "অনুরোধ হালনাগাদ হয়েছে"],
+  request_fulfilled: ["A request was fulfilled", "অনুরোধ পূরণ হয়েছে"],
   request_cancelled: ["A request was cancelled", "একটি অনুরোধ বাতিল হয়েছে"],
 };
 Deno.serve(async (req) => {
   const secret = Deno.env.get("HOOK_SECRET");
   if (!secret || req.headers.get("x-hook-secret") !== secret) return new Response("no", { status: 401 });
   const { record } = await req.json();
+  if (record.silent) return new Response("quiet");
   const { data } = await db.from("push_subs").select("*").eq("user_id", record.user_id);
   await Promise.all((data ?? []).map(async (s) => {
     try {

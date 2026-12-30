@@ -10,6 +10,7 @@ const TEXT: Record<string, string[]> = {
   can_donate_again: ["You can donate blood again", "আপনি আবার রক্ত দিতে পারেন"],
   blood_needed: ["Blood needed near you", "আপনার কাছে রক্ত প্রয়োজন"],
   donor_accepted: ["A donor accepted", "একজন দাতা রাজি হয়েছেন"],
+  confirm_donation: ["Please confirm your donation", "আপনার রক্তদান নিশ্চিত করুন"],
   donor_withdrew: ["A donor withdrew", "একজন দাতা সরে গেছেন"],
   request_updated: ["A request was updated", "অনুরোধ হালনাগাদ হয়েছে"],
   request_fulfilled: ["A request was fulfilled", "অনুরোধ পূরণ হয়েছে"],

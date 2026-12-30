@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>System check</title><link rel="stylesheet" href="style.css?v=9"><link rel="stylesheet" href="ui.css?v=3"><link rel="stylesheet" href="brand.css?v=6"><script src="theme.js?v=1"></script></head>
 <body><main class="w"><h1>System check</h1><p>Sign in first, then take a screenshot of this list.</p><div id="out">Checking…</div><a href="search.html" style="font-weight:600;font-size:14px">Search</a><button class="alt" id="lang">বাংলা</button></main><div id="msg"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="app.js?v=5"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="madaripur.js?v=1"></script><script src="app.js?v=7"></script>
 <script>
 setTimeout(async()=>{const o=document.getElementById("out"),{data:{session}}=await db.auth.getSession();
 if(!session){o.textContent="Not signed in. Sign in on the Account page, then reload.";return}

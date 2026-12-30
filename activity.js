@@ -50,7 +50,7 @@ async function fetchAll(uid){
    if(r.state==="fulfilled")r.active=false;
    r.confirm=(s?.accepted||[]).some(d=>!d.donated)&&!r.active&&r.state!=="cancelled"}),
   ...inc.map(async r=>{
-   let q=encodeURIComponent(r.hospital+", "+r.area+", Dhaka");
+   let q=encodeURIComponent(r.hospital+", "+r.area+", Bangladesh");
    if(r.my_response!=="declined"&&typeof H!=="undefined"&&!H.some(x=>x[0]===r.hospital)){const p=await soft(db.rpc("request_pin",{rid:r.request_id}));if(p)q=p.lat+","+p.lng}
    r.map="https://www.google.com/maps/search/?api=1&query="+q;
    if(r.my_response==="accepted")r.co=await soft(db.rpc("coordination",{rid:r.request_id}))})]);

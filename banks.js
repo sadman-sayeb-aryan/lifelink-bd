@@ -11,7 +11,7 @@ function draw(){const s=q.value.trim().toLowerCase();q.placeholder=T("Search by 
  chips.replaceChildren(...Object.entries(K).map(([k,v])=>{const b=el("button",{type:"button",textContent:T(v[0],v[1]),onclick:()=>{pick=k;draw()}});b.style.setProperty("--c",v[2]);b.setAttribute("aria-pressed",pick===k);return b}));
  const found=rows.filter(r=>(pick==="all"||kind(r)===pick)&&(r.name+" "+r.area).toLowerCase().includes(s)).map(r=>({r,p:at(r)}));if(me)found.sort((a,b)=>(a.p?km(a.p):999)-(b.p?km(b.p):999));
  list.replaceChildren(...found.map(({r,p})=>{const k=kind(r),c=el("div",{className:"bank "+k}),call=el("a",{className:"call",href:"tel:"+r.phone.replace(/[^+\d]/g,""),textContent:`${T("Call","কল করুন")} ${r.phone}`}),
-  dir=el("a",{target:"_blank",rel:"noopener",textContent:T("Directions","যাওয়ার পথ"),href:"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(r.lat!=null?`${r.lat},${r.lng}`:`${r.name}, ${r.address||r.area}, Dhaka`)}),
+  dir=el("a",{target:"_blank",rel:"noopener",textContent:T("Directions","যাওয়ার পথ"),href:"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(r.lat!=null?`${r.lat},${r.lng}`:`${r.name}, ${r.address||r.area}, Dhaka, Bangladesh`)}),
   rep=el("button",{type:"button",className:"alt",textContent:T("Wrong number?","নম্বর ভুল?")});
   rep.onclick=async()=>{const {error}=await db.from("blood_bank_reports").insert({bank_id:r.id});say(!error||error.code==="23505"?T("Thank you. We will check it.","ধন্যবাদ। আমরা যাচাই করব।"):T("Sign in to report a number.","জানাতে লগইন করুন।"))};
   const status=r.checked_on?el("small",{textContent:`${T("Last checked","শেষ যাচাই")}: ${r.checked_on}`}):"";
@@ -20,7 +20,7 @@ function draw(){const s=q.value.trim().toLowerCase();q.placeholder=T("Search by 
  if(!found.length)list.textContent=T("No blood bank listed here. Try Google Maps or the hospital blood bank. Emergency: 999.","তালিকায় নেই। গুগল ম্যাপ বা হাসপাতালে খোঁজ নিন। জরুরি: ৯৯৯।");
  if(map){marks.forEach(m=>m.remove());marks=found.filter(x=>x.p).map(({r,p})=>new maplibregl.Marker({color:"#C62828"}).setLngLat([p[1],p[0]]).setPopup(new maplibregl.Popup().setText(r.name+(p[2]?"":T(" (area only)"," (শুধু এলাকা)")))).addTo(map));
   if(me)marks.push(new maplibregl.Marker({color:"#1565C0"}).setLngLat([me[1],me[0]]).addTo(map))}}
-function showMap(){if(!window.maplibregl)return;box.hidden=false;if(!map)map=new maplibregl.Map({container:box,style:"https://tiles.openfreemap.org/styles/liberty",center:[90.40,23.76],zoom:11});if(me)map.jumpTo({center:[me[1],me[0]],zoom:12.5});draw()}
+function showMap(){if(!window.maplibregl)return;box.hidden=false;if(!map)map=new maplibregl.Map({container:box,style:"https://tiles.openfreemap.org/styles/liberty",center:[90.40,23.76],zoom:11,maxPitch:0,dragRotate:false,pitchWithRotate:false,touchPitch:false});if(me)map.jumpTo({center:[me[1],me[0]],zoom:12.5});draw()}
 near.onclick=()=>{if(!navigator.geolocation)return say(T("Location is not available.","অবস্থান পাওয়া যাচ্ছে না।"));
  navigator.geolocation.getCurrentPosition(g=>{me=[g.coords.latitude,g.coords.longitude];draw();showMap()},()=>say(T("Location not allowed. Search by area instead.","অনুমতি নেই। এলাকা দিয়ে খুঁজুন।")),{enableHighAccuracy:true,timeout:10000})};
 q.oninput=draw;document.getElementById("lang")?.addEventListener("click",()=>setTimeout(draw));

@@ -24,5 +24,5 @@ function showMap(){if(!window.maplibregl)return;box.hidden=false;if(!map)map=new
 near.onclick=()=>{if(!navigator.geolocation)return say(T("Location is not available.","অবস্থান পাওয়া যাচ্ছে না।"));
  navigator.geolocation.getCurrentPosition(g=>{me=[g.coords.latitude,g.coords.longitude];draw();showMap()},()=>say(T("Location not allowed. Search by area instead.","অনুমতি নেই। এলাকা দিয়ে খুঁজুন।")),{enableHighAccuracy:true,timeout:10000})};
 q.oninput=draw;document.getElementById("lang")?.addEventListener("click",()=>setTimeout(draw));
-document.head.append(el("link",{rel:"stylesheet",href:"https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css"}),el("script",{src:"https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js",onload:showMap}));
+document.head.append(el("link",{rel:"stylesheet",href:"https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css"}),el("script",{src:"https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js",onload:()=>document.head.append(el("script",{src:"map3d.js?v=4",onload:()=>{showMap();map?.addControl(new maplibregl.FullscreenControl(),"top-right")}}))}));
 draw();if(db)db.from("blood_banks").select("*").eq("visible",true).order("area").then(({data,error})=>{if(error)list.textContent=error.message;else{rows=data;draw()}})})();

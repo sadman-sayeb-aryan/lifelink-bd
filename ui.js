@@ -11,7 +11,7 @@ function ring(m,lat,lng,km){const p=[];for(let i=0;i<=72;i++){const a=i*Math.PI/
 function pin(d){const e=document.createElement("div");e.className="dot"+(d.accepted?" yes":"");return new maplibregl.Marker({element:e}).setLngLat([d.lng,d.lat]).addTo(map)}
 let lib;
 function loadMap(){return window.maplibregl?Promise.resolve():lib||=new Promise((ok,no)=>{const add=(t,p,done)=>{const e=Object.assign(document.createElement(t),p);e.onload=done;e.onerror=()=>{lib=null;no()};document.head.append(e)},u="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl";
- add("link",{rel:"stylesheet",href:u+".css"});add("script",{src:u+".js"},()=>add("script",{src:"map3d.js?v=3"},ok))})}
+ add("link",{rel:"stylesheet",href:u+".css"});add("script",{src:u+".js"},()=>add("script",{src:"map3d.js?v=4"},ok))})}
 async function radar(id){close();localStorage.radar=id;document.getElementById("pill")?.remove();
  box=document.createElement("div");box.id="radar";box.innerHTML=`<div class="rmap"><div id="rmap"></div></div><div class="sheet"><h2 id="rt">${T("Searching for donors…","রক্তদাতা খোঁজা হচ্ছে…")}</h2><p id="rs"></p><div id="rl"></div><button type="button" id="rc">${T("Cancel search","খোঁজা বাতিল করুন")}</button> <button type="button" class="alt" id="rx">${T("Close (search continues)","বন্ধ করুন (খোঁজা চলবে)")}</button></div>`;
  document.body.append(box);box.querySelector("#rx").onclick=close;

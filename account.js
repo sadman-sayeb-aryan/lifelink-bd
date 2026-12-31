@@ -60,7 +60,7 @@ function member(){const {profile:p,donor:d,contact:c,donations}=D,n=(donations||
   ${d.available&&!d.resume_on?"":`<button type="button" data-a="resume">${t("I am available now","আমি এখন প্রস্তুত")}</button>`}<label>${t("Pause alerts until","কবে পর্যন্ত বন্ধ রাখবেন")}<input type="date" name="until" min="${tomorrow}" required></label><button class="alt">${t("Pause","বন্ধ রাখুন")}</button></form>`
  :`<div class="box"><h2>${t("Become a donor","রক্তদাতা হোন")}</h2><p class="sub">${t("Get requests from people near you.","কাছের মানুষের অনুরোধ পান।")}</p><a class="btn" href="donor.html">${t("Create donor profile","দাতা প্রোফাইল তৈরি করুন")}</a></div>`}
  <div class="box"><button type="button" class="nsw" role="switch" aria-checked="${pushOn}" data-a="push"><span>${t("Notifications","নোটিফিকেশন")}</span><span class="sw-track" aria-hidden="true"></span></button><p class="sub" role="status">${t("Get alerts on this phone, even when the app is closed.","অ্যাপ বন্ধ থাকলেও এই ফোনে বার্তা পান।")}</p></div>
- <nav class="box menu">${[["activity",t("My activity","আমার কার্যক্রম")],["notifications",t("Notifications","নোটিফিকেশন")],d&&["card",t("My donor ID","আমার দাতা আইডি")],d&&["donor",t("Edit donor profile","দাতা প্রোফাইল সম্পাদনা")],["contact",t("Help and support","সহায়তা")],["privacy",t("Privacy","গোপনীয়তা")]].filter(Boolean).map(([h,l])=>`<a href="${h}.html">${l}</a>`).join("")}</nav>
+ <nav class="box menu">${[D?.admin&&["admin",t("Admin panel","অ্যাডমিন প্যানেল")],["activity",t("My activity","আমার কার্যক্রম")],["notifications",t("Notifications","নোটিফিকেশন")],d&&["card",t("My donor ID","আমার দাতা আইডি")],d&&["donor",t("Edit donor profile","দাতা প্রোফাইল সম্পাদনা")],["contact",t("Help and support","সহায়তা")],["privacy",t("Privacy","গোপনীয়তা")]].filter(Boolean).map(([h,l])=>`<a href="${h}.html">${l}</a>`).join("")}</nav>
  <button type="button" class="alt" data-a="export">${t("Download my data","আমার তথ্য ডাউনলোড")}</button><button type="button" class="alt" id="out" data-a="out">${t("Log out","লগআউট")}</button>
  <p>&nbsp;</p><details><summary>${t("Delete my account","আমার অ্যাকাউন্ট মুছুন")}</summary><div><p>${t("This permanently deletes your account and data. Type DELETE to confirm.","অ্যাকাউন্ট ও তথ্য স্থায়ীভাবে মুছে যাবে। নিশ্চিত করতে DELETE লিখুন।")}</p><label>DELETE<input data-confirm autocomplete="off" autocapitalize="characters"></label><button type="button" class="hold" data-hold disabled>${t("Hold to delete permanently","মুছতে চেপে ধরে রাখুন")}</button></div></details>`}
 
@@ -80,8 +80,8 @@ function draw(){
 
 async function load(){const n=++seq,uid=user?.id;if(!uid){D=null;photo="";return draw()}
  draw();
- try{const [data,file]=await Promise.all([get(db.rpc("my_data")),db.storage.from("avatars").download(uid)]);if(n!==seq)return;
-  if(photo)URL.revokeObjectURL(photo);photo=file.data?URL.createObjectURL(file.data):"";D=data;draw()}
+ try{const [data,file,gate]=await Promise.all([get(db.rpc("my_data")),db.storage.from("avatars").download(uid),db.rpc("admin_gate")]);if(n!==seq)return;
+  if(photo)URL.revokeObjectURL(photo);photo=file.data?URL.createObjectURL(file.data):"";D={...data,admin:!!gate.data?.member};draw()}
  catch(x){if(n!==seq)return;say(x.message);root.innerHTML=`<div class="box">${t("Could not load. Check your connection.","লোড হয়নি। ইন্টারনেট দেখুন।")}<button type="button" data-a="retry">${t("Try again","আবার চেষ্টা")}</button></div>`}}
 
 async function upload(file){if(!file)return;

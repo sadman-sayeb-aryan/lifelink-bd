@@ -1,35 +1,7 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>LifeLink BD admin</title>
-<style>body{font:15px system-ui;background:#FFF1F2;color:#171923;max-width:860px;margin:auto;padding:16px}h1{color:#8F1025}input,textarea,select,button{font:inherit;padding:8px;margin:3px;border:1px solid #c99;border-radius:8px}textarea,.w{width:95%}button{background:#C81932;color:#fff;border:0}.i{background:#fff;padding:10px;margin:8px 0;border-radius:10px;white-space:pre-wrap}</style>
-<h1>LifeLink BD admin</h1><p id="msg"></p>
-<form id="login"><input id="em" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button>Sign in</button></form>
-<div id="app" hidden><nav></nav><div id="view"></div></div>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src https://yjvheupupqnjxohpzpdy.supabase.co; img-src 'self' data: blob:; base-uri 'none'; form-action 'self'; object-src 'none'">
+<title>Page not found</title><link rel="stylesheet" href="admin.css?v=1"></head>
+<body><div id="root"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="captcha.js?v=2"></script>
-<script>
-const db=supabase.createClient("https://yjvheupupqnjxohpzpdy.supabase.co","sb_publishable_8ep-xEoMGm90mzNmAs4aIg_PQUn4ggo");
-guard(db);
-const $=s=>document.querySelector(s),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e},btn=(t,f)=>el("button",{type:"button",textContent:t,onclick:f});
-const say=t=>$("#msg").textContent=t,done=async q=>{const {error}=await q;say(error?error.message:"Saved.");return !error};
-const rows=async t=>{const {data,error}=await db.from(t).select("*").order("id",{ascending:false}).limit(200);if(error)say(error.message);return data||[]};
-function kbForm(k={title:"",body:"",url:"",published:true}){const t=el("input",{className:"w",value:k.title,placeholder:"Title"}),b=el("textarea",{value:k.body,rows:3}),u=el("input",{value:k.url||"",placeholder:"page.html"}),p=el("input",{type:"checkbox",checked:k.published});
- return el("div",{className:"i"},t,b,u,el("label",{},p,"Published"),btn("Save",async()=>{const r={title:t.value,body:b.value,url:u.value,published:p.checked};if(await done(k.id?db.from("ai_kb").update(r).eq("id",k.id):db.from("ai_kb").insert(r)))tabs.Knowledge()}),k.id?btn("Delete",async()=>{if(await done(db.from("ai_kb").delete().eq("id",k.id)))tabs.Knowledge()}):"")}
-const show=(...n)=>$("#view").replaceChildren(...n),card=(...n)=>el("div",{className:"i"},...n);
-const tabs={
-async Reports(){const {data,error}=await db.rpc("admin_reports");if(error)return say(error.message);
- const act=(a,id,label)=>btn(label,async()=>{if(a!=="dismiss"&&!confirm("Block this user? Their requests will be cancelled."))return;if(await done(db.rpc("admin_act",{act:a,target:id})))tabs.Reports()});
- show(...(data.length?data.map(r=>card(`${r.reports} report(s) · ${r.hospital} (${r.status})\n${r.email} ${r.phone||""}\n${r.reasons}\n`,act("block_requester",r.request_id,"Block requester"),act("dismiss",r.request_id,"Dismiss"))):[card("No open reports.")]))},
-async Blocked(){const {data,error}=await db.rpc("admin_list");if(error)return say(error.message);
- const q=el("input",{placeholder:"Email or 01XXXXXXXXX"});
- show(card(q,btn("Block",async()=>{if(!q.value.trim()||!confirm("Block "+q.value+"?"))return;const {data:n,error}=await db.rpc("admin_block",{q:q.value});if(error)return say(error.message);await tabs.Blocked();say(n?"Blocked.":"No matching account.")})),
-  ...data.filter(x=>x.kind==="blocked").map(x=>card(x.label+" ",btn("Unblock",async()=>{if(await done(db.rpc("admin_act",{act:"unblock",target:x.id})))tabs.Blocked()}))))},
-async Settings(){const {data:s}=await db.from("ai_settings").select("*").single();const on=el("input",{type:"checkbox",checked:s.enabled}),lim=el("input",{type:"number",value:s.daily_limit,min:0}),bl=el("textarea",{value:s.blocked,placeholder:"Prohibited topics"});
- show(card(el("label",{},on,"Assistant enabled"),el("br"),"Daily message limit",lim,bl,btn("Save",()=>done(db.from("ai_settings").update({enabled:on.checked,daily_limit:+lim.value,blocked:bl.value}).eq("id",1)))),card("Provider, model and API key are Supabase secrets (AI_URL, AI_MODEL, AI_KEY)."))},
-async Knowledge(){show(kbForm(),...(await rows("ai_kb")).map(kbForm))},
-async Usage(){const n=async(f)=>{let q=db.from("ai_log").select("id",{count:"exact",head:true}).gt("at",new Date(Date.now()-864e5).toISOString());if(f)q=q.neq("status","ok");return (await q).count};
- show(card(`Last 24 hours: ${await n()} messages, ${await n(1)} not successful`),...(await rows("ai_log")).filter(x=>x.status!=="ok").slice(0,50).map(x=>card(x.at+" "+x.status)))},
-async Feedback(){show(...(await rows("ai_feedback")).map(f=>card(`${f.helpful?"Helpful":"Unhelpful"}\nQ: ${f.question}\nA: ${f.answer}`)))},
-async Support(){show(...(await rows("ai_tickets")).map(x=>card(`${x.category} (${x.status}) ${x.at}\n${x.message}\nUser: ${x.user_id}\n`,btn(x.status==="open"?"Close":"Reopen",async()=>{if(await done(db.from("ai_tickets").update({status:x.status==="open"?"closed":"open"}).eq("id",x.id)))tabs.Support()}))))}};
-Object.keys(tabs).forEach(k=>$("nav").append(btn(k,()=>{say("");tabs[k]()})));$("nav").append(btn("Sign out",async()=>{await db.auth.signOut({scope:"local"});location.reload()}));
-async function enter(){const {data:{session}}=await db.auth.getSession();if(!session)return;const {data}=await db.rpc("is_admin");if(!data)return say("This account has no access.");say("");$("#login").hidden=true;$("#app").hidden=false;tabs.Reports()}
-$("#login").onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$("#em").value,password:$("#pw").value});error?say(error.message):enter()};enter();
-</script>
+<script src="admin.js?v=1"></script></body></html>

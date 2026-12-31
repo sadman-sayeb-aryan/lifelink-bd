@@ -6,7 +6,7 @@ const near=el("button",{type:"button"}),maps=el("a",{className:"call",target:"_b
 // saved exact point if an admin added one, otherwise the centre of the area
 const at=r=>{if(r.lat!=null)return[r.lat,r.lng,true];const p=P.find(x=>x[0]===r.area);return p?[p[2],p[3],false]:null};
 const km=a=>111*Math.hypot(a[0]-me[0],(a[1]-me[1])*.92);
-function draw(){const s=q.value.trim().toLowerCase();q.placeholder=T("Search by area or name","এলাকা বা নাম দিয়ে খুঁজুন");near.textContent=T("📍 Find nearest to me","📍 আমার কাছের গুলো");
+function draw(){const s=q.value.trim().toLowerCase();q.placeholder=T("Search by area or name","এলাকা বা নাম দিয়ে খুঁজুন");near.textContent=T("📍 Find nearest to me","📍 আমার কাছেরগুলো");
  maps.textContent=T("Search more blood banks on Google Maps","গুগল ম্যাপে আরও ব্লাড ব্যাংক");maps.href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(me?`blood bank near ${me[0]},${me[1]}`:"blood bank in Dhaka");
  chips.replaceChildren(...Object.entries(K).map(([k,v])=>{const b=el("button",{type:"button",textContent:T(v[0],v[1]),onclick:()=>{pick=k;draw()}});b.style.setProperty("--c",v[2]);b.setAttribute("aria-pressed",pick===k);return b}));
  const found=rows.filter(r=>(pick==="all"||kind(r)===pick)&&(r.name+" "+r.area).toLowerCase().includes(s)).map(r=>({r,p:at(r)}));if(me)found.sort((a,b)=>(a.p?km(a.p):999)-(b.p?km(b.p):999));

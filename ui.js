@@ -6,17 +6,28 @@ function pill(){document.getElementById("pill")?.remove();if(!localStorage.radar
  const b=document.createElement("button");b.id="pill";b.textContent=T("● Live donor search","● দাতা খোঁজা চলছে");b.onclick=()=>radar(localStorage.radar);document.body.append(b)}
 function ring(m,lat,lng,km){const p=[];for(let i=0;i<=72;i++){const a=i*Math.PI/36;p.push([lng+km*Math.cos(a)/(111.32*Math.cos(lat*Math.PI/180)),lat+km*Math.sin(a)/110.57])}
  m.on("load",()=>{m.addSource("ring",{type:"geojson",data:{type:"Feature",geometry:{type:"Polygon",coordinates:[p]}}});
- m.addLayer({id:"ring-fill",type:"fill",source:"ring",paint:{"fill-color":"#C81932","fill-opacity":.1}});m.addLayer({id:"ring-line",type:"line",source:"ring",paint:{"line-color":"#C81932","line-width":2}});
- m.fitBounds([[p[36][0],p[54][1]],[p[0][0],p[18][1]]],{padding:24,animate:false});if(m.getZoom()<11.3)m.jumpTo({center:[lng,lat],zoom:11.3})})}
-function pin(d){const e=document.createElement("div");e.className="dot"+(d.accepted?" yes":"");return new maplibregl.Marker({element:e}).setLngLat([d.lng,d.lat]).addTo(map)}
+ m.addLayer({id:"ring-fill",type:"fill",source:"ring",paint:{"fill-color":"#C81932","fill-opacity":.1}});m.addLayer({id:"ring-line",type:"line",source:"ring",paint:{"line-color":"#C81932","line-width":2}});})}
+// Donors in the same area share one point, so fan their pins out by screen distance: they stay apart at any zoom
+function spread(donors){const seen={};return donors.map(d=>{const k=(+d.lat).toFixed(4)+","+(+d.lng).toFixed(4),i=seen[k]=(seen[k]??-1)+1;
+ const a=i*2.4,r=i?26*Math.sqrt(i+.4):0;return{...d,at:[+d.lng,+d.lat],off:[Math.round(r*Math.cos(a)),Math.round(r*Math.sin(a))]}})}
+function pin(d){const e=document.createElement("button");e.type="button";e.className="dot"+(d.accepted?" yes":"");e.textContent=d.accepted?"✓":d.n;e.setAttribute("aria-label",T("Donor ","দাতা ")+d.n);
+ e.onclick=ev=>{ev.stopPropagation();show(d.n,false)};return new maplibregl.Marker({element:e,offset:d.off}).setLngLat(d.at).addTo(map)}
+let chosen,spots=[];
+function show(n,fly){chosen=n;box.querySelectorAll(".rd").forEach(c=>c.classList.toggle("on",+c.dataset.n===n));
+ box.querySelectorAll(".dot").forEach((e,i)=>e.classList.toggle("on",spots[i]?.n===n));
+ const d=spots.find(x=>x.n===n);if(!d)return;if(fly)map?.easeTo({center:d.at,zoom:Math.max(map.getZoom(),14.5)});else box.querySelector(`.rd[data-n="${n}"]`)?.scrollIntoView({behavior:"smooth",block:"nearest"})}
+function card(d){const where=d.exact?T("Shared their location","অবস্থান শেয়ার করেছেন"):`${esc(d.area||"")} ${T("area","এলাকা")}`;
+ const tag=!d.accepted?[T("Waiting for reply","উত্তরের অপেক্ষা"),""]:d.progress==="arrived"?[T("Arrived","পৌঁছেছেন"),"ok"]:d.progress==="on_way"?[T("On the way","আসছেন"),"ok"]:d.role==="backup"?[T("Backup","বিকল্প"),"warn"]:[T("Confirmed","নিশ্চিত"),"ok"];
+ return `<article class="rd ${d.accepted?"yes":""} ${d.n===chosen?"on":""}" data-n="${d.n}" tabindex="0"><i>${d.accepted?"✓":d.n}</i><div><b>${d.accepted?esc(d.name):T("Donor ","দাতা ")+d.n}</b><small>${d.km} ${T("km","কিমি")} · ${where}</small></div><em class="${tag[1]}">${tag[0]}</em>${d.phone?`<a class="btn" href="tel:${esc(d.phone)}">${T("Call","কল")} ${esc(d.phone)}</a>`:""}</article>`}
 let lib;
 function loadMap(){return window.maplibregl?Promise.resolve():lib||=new Promise((ok,no)=>{const add=(t,p,done)=>{const e=Object.assign(document.createElement(t),p);e.onload=done;e.onerror=()=>{lib=null;no()};document.head.append(e)},u="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl";
  add("link",{rel:"stylesheet",href:u+".css"});add("script",{src:u+".js"},()=>add("script",{src:"map3d.js?v=4"},ok))})}
 async function radar(id){close();localStorage.radar=id;document.getElementById("pill")?.remove();
- box=document.createElement("div");box.id="radar";box.innerHTML=`<div class="rmap"><div id="rmap"></div></div><div class="sheet"><h2 id="rt">${T("Searching for donors…","রক্তদাতা খোঁজা হচ্ছে…")}</h2><p id="rs"></p><div id="rl"></div><button type="button" id="rc">${T("Cancel search","খোঁজা বাতিল করুন")}</button> <button type="button" class="alt" id="rx">${T("Close (search continues)","বন্ধ করুন (খোঁজা চলবে)")}</button></div>`;
- document.body.append(box);box.querySelector("#rx").onclick=close;
+ box=document.createElement("div");box.id="radar";box.innerHTML=`<div class="rmap"><div id="rmap"></div></div><div class="sheet"><h2 id="rt">${T("Searching for donors…","রক্তদাতা খোঁজা হচ্ছে…")}</h2><p id="rs"></p><div class="rn" id="rn"></div><div id="rl"></div><button type="button" id="rc">${T("Cancel request","অনুরোধ বাতিল করুন")}</button> <button type="button" class="alt" id="rx">${T("Close (search continues)","বন্ধ করুন (খোঁজা চলবে)")}</button></div>`;
+ document.body.append(box);box.querySelector("#rx").onclick=close;chosen=null;let framed=false;
+ const tap=e=>{const c=e.target.closest(".rd");if(c&&!e.target.closest("a"))show(+c.dataset.n,true)};box.querySelector("#rl").onclick=tap;box.querySelector("#rl").onkeydown=e=>{if(e.key==="Enter")tap(e)};
  const rc=box.querySelector("#rc");let armed;
- rc.onclick=async()=>{if(!armed){armed=true;rc.textContent=T("Tap again to cancel","বাতিল করতে আবার চাপুন");setTimeout(()=>{armed=false;rc.textContent=T("Cancel search","খোঁজা বাতিল করুন")},4000);return}
+ rc.onclick=async()=>{if(!armed){armed=true;rc.textContent=T("Tap again to cancel","বাতিল করতে আবার চাপুন");setTimeout(()=>{armed=false;rc.textContent=T("Cancel request","অনুরোধ বাতিল করুন")},4000);return}
   localStorage.removeItem("radar");close();
   const {error}=await db.rpc("cancel_request",{rid:id});
   if(error&&!/NOT_ALLOWED/.test(error.message)){localStorage.radar=id;pill();alert(T("Could not cancel the search. Please try again.","খোঁজা বাতিল করা যায়নি। আবার চেষ্টা করুন।"))}};let centred=false;
@@ -25,14 +36,21 @@ async function radar(id){close();localStorage.radar=id;document.getElementById("
   if(!r){localStorage.removeItem("radar");return close()}
   if(!centred){await loadMap().catch(()=>{});if(!box)return}
   if(!centred&&window.maplibregl){centred=true;try{map=new maplibregl.Map({container:"rmap",style:"https://tiles.openfreemap.org/styles/liberty",center:[r.lng,r.lat],zoom:14});new maplibregl.Marker({color:"#C62828"}).setLngLat([r.lng,r.lat]).addTo(map);ring(map,r.lat,r.lng,r.radius||15)}catch{}}
-  marks.forEach(m=>m.remove());marks=map?r.donors.map(pin):[];
-  const yes=r.donors.filter(d=>d.accepted);
-  box.querySelector("#rs").textContent=`${r.hospital} · ${T("Alerted","জানানো হয়েছে")}: ${r.notified} · ${T("Accepted","রাজি")}: ${yes.length}`;
-  box.querySelector("#rl").innerHTML=yes.map(d=>`<div class="item"><b>${esc(d.name)}</b> · ${d.km} km<br><a class="btn" href="tel:${esc(d.phone)}">${T("Call","কল")} ${esc(d.phone)}</a></div>`).join("")||(r.notified?"":`<p>${T("No matching donor is available nearby right now. Also contact the hospital blood bank.","এখন কাছাকাছি কোনো দাতা নেই। হাসপাতালের ব্লাড ব্যাংকেও যোগাযোগ করুন।")}</p>`);
-  if(yes.length)box.querySelector("#rt").textContent=T("Donor found","রক্তদাতা পাওয়া গেছে");
-  box.classList.toggle("done",!r.active||yes.length>0);
+  spots=spread(r.donors||[]);marks.forEach(m=>m.remove());marks=map?spots.map(pin):[];
+  const yes=spots.filter(d=>d.accepted),waiting=spots.length-yes.length;
+  box.querySelector("#rs").textContent=r.hospital;
+  box.querySelector("#rn").innerHTML=[[r.notified,T("Alerted","জানানো হয়েছে")],[waiting,T("Waiting","অপেক্ষায়")],[yes.length,T("Accepted","রাজি")]].map(([v,l])=>`<div><b>${v}</b>${l}</div>`).join("");
+  // redraw only when something changed, so scrolling and tapping are not interrupted
+  const html=spots.map(card).join("")+(yes.length<spots.length?`<p class="sub">${T("A donor’s name and number appear after they accept.","দাতা রাজি হলে নাম ও নম্বর দেখা যাবে।")}</p>`:"")||`<p>${r.notified?T("Nobody is waiting to reply. Use “Notify more donors” in My activity.","কেউ উত্তরের অপেক্ষায় নেই। My activity থেকে আরও দাতাকে জানান।"):T("No matching donor is available nearby right now. Also contact the hospital blood bank.","এখন কাছাকাছি কোনো দাতা নেই। হাসপাতালের ব্লাড ব্যাংকেও যোগাযোগ করুন।")}</p>`;
+  const list=box.querySelector("#rl");if(list.dataset.html!==html){list.dataset.html=html;list.innerHTML=html}
+  map&&box.querySelectorAll(".dot").forEach((e,i)=>e.classList.toggle("on",spots[i]?.n===chosen));
+  if(yes.length){const got=yes.filter(d=>d.role==="confirmed").length;box.querySelector("#rt").textContent=got>=r.units?T("Donors found","রক্তদাতা পাওয়া গেছে"):T(`${got} of ${r.units} bags covered`,`${r.units} ব্যাগের ${got}টি নিশ্চিত`)}
+  // once the panel has its final height, frame the hospital together with every donor
+  if(map&&!framed){framed=true;map.resize();const b=new maplibregl.LngLatBounds([r.lng,r.lat],[r.lng,r.lat]);spots.forEach(d=>b.extend(d.at));map.fitBounds(b,{padding:56,maxZoom:14.5,animate:false})}
+  box.classList.toggle("done",!r.active||spots.length>0);
   if(!r.active){clearInterval(timer);localStorage.removeItem("radar");rc.remove();box.querySelector("#rt").textContent=T("Search ended","খোঁজা শেষ")}};
  tick();timer=setInterval(tick,5000)}
+window.openRadar=radar;
 if(typeof db!=="undefined"&&db){const rpc=db.rpc.bind(db);db.rpc=(n,a)=>{const q=rpc(n,a);return n==="create_request"||n==="org_post"?q.then(r=>{if(!r.error&&typeof r.data==="string")radar(r.data);return r}):q};pill()}
 function gaps(){const home=document.querySelector("#donor")||(document.querySelector(".steps")?.closest("main"));if(!home)return;
  let s=document.getElementById("gaps");if(!s){s=document.createElement("section");s.id="gaps";home.append(s)}

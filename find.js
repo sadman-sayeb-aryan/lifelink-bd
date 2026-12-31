@@ -13,10 +13,6 @@ steps[0].append(...first);steps[1].append(...second);steps[2].append(...rest);
 const bar=el("div",{className:"fbar"});bar.append(tx("span","1. Blood","১. রক্ত"),tx("span","2. Hospital","২. হাসপাতাল"),tx("span","3. Time & send","৩. সময় ও পাঠান"));
 const back=tx("button","Back","পিছনে",{type:"button",className:"alt"}),next=tx("button","Next","পরবর্তী",{type:"button"}),nav=el("div",{className:"nav"});nav.append(back,next);
 const bank=tx("a","No donor nearby? See blood banks","কাছে দাতা নেই? ব্লাড ব্যাংক দেখুন",{href:"blood-banks.html",target:"_blank",className:"btn"});f.append(bar,...steps,nav);
-// hospital search
-const find=el("input",{type:"search",placeholder:T("Type to search hospitals","হাসপাতাল খুঁজুন"),ariaLabel:"Search hospitals"});box("hospital").before(find);
-find.oninput=()=>{const q=find.value.trim().toLowerCase(),sel=E.hospital,cur=sel.value;
- sel.replaceChildren(new Option(T("Choose a hospital","হাসপাতাল বাছুন"),""),new Option(T("Other (not in this list)","অন্যান্য"),"other"),...H.filter(h=>h[0]===cur||h[0].toLowerCase().includes(q)).map(h=>new Option(h[0])));sel.value=cur};
 // quick times (local time for datetime-local)
 const local=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16),chips=el("div",{className:"chips"});
 for(const[en,b,h]of[["Now","এখনই",.5],["In 3 hours","৩ ঘণ্টায়",3],["In 12 hours","১২ ঘণ্টায়",12],["Tomorrow","আগামীকাল",24]]){const c=tx("button",en,b,{type:"button",className:"alt"});c.onclick=()=>{E.when.value=local(new Date(Date.now()+h*36e5));changed()};chips.append(c)}
@@ -42,7 +38,7 @@ f.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"&
 const fields=["group","component","units","backups","hospital","other","place","when"];
 function save(){try{localStorage[KEY]=JSON.stringify({at:Date.now(),v:Object.fromEntries(fields.map(n=>[n,E[n].value]))})}catch{}}
 function changed(){save();if(step===2){review();nearby()}}
-f.addEventListener("input",e=>{if(e.target!==find&&e.target!==ok)changed()});f.addEventListener("change",e=>{if(e.target!==find&&e.target!==ok)changed()});
+f.addEventListener("input",e=>{if(e.target!==ok&&e.target.id!=="psq")changed()});f.addEventListener("change",e=>{if(e.target!==ok&&e.target.id!=="psq")changed()});
 try{const d=JSON.parse(localStorage[KEY]);if(Date.now()-d.at<72e5){E.group.value=d.v.group;E.component.value=d.v.component;E.units.value=d.v.units;E.backups.value=d.v.backups??"2";
  E.hospital.value=d.v.hospital;E.hospital.dispatchEvent(new Event("change"));E.other.value=d.v.other;E.place.value=d.v.place;E.place.dispatchEvent(new Event("change"));E.when.value=d.v.when;save();
  say(T("Your unsent request was restored. Check the map pin.","আগের অনুরোধটি ফিরিয়ে আনা হয়েছে। ম্যাপ দেখে নিন।"))}}catch{}

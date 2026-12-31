@@ -3,12 +3,14 @@ var H="Dhaka Medical College Hospital|Shahbag;Bangabandhu Sheikh Mujib Medical U
 sel.innerHTML='<option value="">Choose a hospital</option><option value="other">Other (not in this list)</option>'+H.map(h=>`<option>${esc(h[0])}</option>`).join("");
 const area=$("#fReq select[name=place]"),other=$("#other");let map,mark,seq=0;
 function move(lat,lng,zoom){window.pin=[lat,lng];if(map){mark.setLngLat([lng,lat]);map.easeTo({center:[lng,lat],zoom:zoom||map.getZoom()})}}
+window.placeMap=move;
+const moved=(lat,lng,source,name)=>$("#fReq").dispatchEvent(new CustomEvent("pinmoved",{detail:{lat,lng,source,name}}));
 function byArea(){const p=P[area.value];window.pinned=false;move(p[2],p[3],15)}
 if(window.maplibregl){try{
  map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:[90.4,23.78],zoom:11,dragRotate:false,pitchWithRotate:false});
  map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.NavigationControl({showCompass:false}),"bottom-right");map.addControl(new maplibregl.FullscreenControl(),"top-right");
  mark=new maplibregl.Marker({draggable:true,color:"#C62828"}).setLngLat([90.4,23.78]).addTo(map);
- const set=ll=>{seq++;if(!inArea(ll.lat,ll.lng)){mark.setLngLat([window.pin[1],window.pin[0]]);return say("Please choose a place in the service area.")}window.pinned=true;move(ll.lat,ll.lng)};
+ const set=ll=>{seq++;if(!inArea(ll.lat,ll.lng)){mark.setLngLat([window.pin[1],window.pin[0]]);return say("Please choose a place in the service area.")}window.pinned=true;move(ll.lat,ll.lng);return true};
  const pop=new maplibregl.Popup({offset:14,closeButton:false});
  map.addControl(new maplibregl.ScaleControl(),"bottom-left");
  map.on("load",()=>{
@@ -27,14 +29,10 @@ if(window.maplibregl){try{
   map.on("mouseleave","hosp-dot",()=>map.getCanvas().style.cursor="")});
  map.on("click",e=>{
   const f=map.getLayer("hosp-dot")&&map.queryRenderedFeatures(e.point,{layers:["hosp-dot","hosp-plus"]})[0];
-  if(!f){pop.remove();return set(e.lngLat)}
+  if(!f){pop.remove();if(set(e.lngLat))moved(e.lngLat.lat,e.lngLat.lng,"map");return}
   const [lng,lat]=f.geometry.coordinates,name=f.properties["name:latin"]||f.properties.name;
-  set({lat,lng});
-  if(!name||window.pin[0]!==lat)return;
-  const h=H.find(x=>x[0].toLowerCase()===name.toLowerCase());
-  sel.value=h?h[0]:"other";$("#otherBox").hidden=!!h;other.required=!h;other.value=h?"":name;
-  let near=0,best=1e9;P.forEach((p,i)=>{const d=(p[2]-lat)**2+(p[3]-lng)**2;if(d<best){best=d;near=i}});area.value=near;
-  pop.setLngLat([lng,lat]).setText(name).addTo(map);say("Selected: "+name)});mark.on("dragend",()=>set(mark.getLngLat()))}catch(e){map=null}}
+  if(!set({lat,lng}))return;moved(lat,lng,"poi",name);
+  if(name)pop.setLngLat([lng,lat]).setText(name).addTo(map)});mark.on("dragend",()=>{const l=mark.getLngLat();if(set(l))moved(l.lat,l.lng,"map")})}catch(e){map=null}}
 if(!map)$("#map").textContent="The map could not load. Reload the page or use another browser.";
 area.onchange=byArea;byArea();
 sel.onchange=async()=>{const n=++seq,name=sel.value,o=name==="other";$("#otherBox").hidden=!o;other.required=o;
@@ -42,5 +40,5 @@ sel.onchange=async()=>{const n=++seq,name=sel.value,o=name==="other";$("#otherBo
  // 1. admin-checked pin, 2. OpenStreetMap, 3. ask the user to mark it
  const x=window.HP?.[name]||await hospitalLocation(name);if(n!==seq||sel.value!==name)return;
  if(x){window.pinned=true;move(x[0],x[1],17)}else say("Exact location not found. Tap the map to mark the hospital.")};
-$("#gps").onclick=()=>{if(!navigator.geolocation)return say("Location is not available.");navigator.geolocation.getCurrentPosition(x=>{const {latitude:a,longitude:b}=x.coords;if(!inArea(a,b))return say("You appear to be outside the service area.");seq++;window.pinned=true;move(a,b,17)},()=>say("Could not get your location. Tap the map instead."))};
+$("#gps").onclick=()=>{if(!navigator.geolocation)return say("Location is not available.");navigator.geolocation.getCurrentPosition(x=>{const {latitude:a,longitude:b}=x.coords;if(!inArea(a,b))return say("You appear to be outside the service area.");seq++;window.pinned=true;move(a,b,17);moved(a,b,"gps")},()=>say("Could not get your location. Tap the map instead."))};
 })();

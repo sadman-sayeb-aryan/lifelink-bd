@@ -18,8 +18,9 @@ function load(){return job||=(async()=>{
   names:[t.name,t["name:en"],t.alt_name,t.old_name,t.official_name].filter(Boolean).flatMap(n=>n.split(";"))}});
  try{localStorage.setItem(KEY,JSON.stringify({at:Date.now(),list}))}catch(e){}
  return list})().catch(e=>{job=null;return[]})}
-return async name=>{const want=new Set([name,...(ALIAS[name]||[])].map(norm));
+const find=async name=>{const want=new Set([name,...(ALIAS[name]||[])].map(norm));
  const hits=(await load()).filter(h=>h.names.some(n=>want.has(norm(n))));
  // two places far apart with the same name: do not guess
  if(!hits.length||hits.some(h=>Math.abs(h.lat-hits[0].lat)>.003||Math.abs(h.lng-hits[0].lng)>.003))return null;
- return[hits[0].lat,hits[0].lng]}})();
+ return[hits[0].lat,hits[0].lng]};
+find.all=load;return find})();

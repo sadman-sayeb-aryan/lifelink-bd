@@ -13,6 +13,7 @@ const TEXT: Record<string, string[]> = {
   confirm_donation: ["Please confirm your donation", "আপনার রক্তদান নিশ্চিত করুন"],
   contact_request: ["Someone asked for your number", "কেউ আপনার নম্বর চাইছেন"],
   contact_accepted: ["A donor shared their number", "একজন দাতা নম্বর দিয়েছেন"],
+  backup_needed: ["You are now needed. You moved up from backup.", "এখন আপনাকে প্রয়োজন। আপনি বিকল্প থেকে নিশ্চিত দাতা হয়েছেন।"],
   donor_withdrew: ["A donor withdrew", "একজন দাতা সরে গেছেন"],
   request_updated: ["A request was updated", "অনুরোধ হালনাগাদ হয়েছে"],
   request_fulfilled: ["A request was fulfilled", "অনুরোধ পূরণ হয়েছে"],

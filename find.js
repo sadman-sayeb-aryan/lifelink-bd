@@ -7,7 +7,7 @@ document.head.append(el("style",{textContent:`#fReq{display:block}.fs{display:gr
 .chips,.nav{display:flex;flex-wrap:wrap;gap:8px}.chips button{width:auto}.nav{margin-top:18px}.nav button{flex:1 1 0;width:100%}.sum,.note{border:1px solid #C6282855;border-left:6px solid #C62828;border-radius:12px;padding:12px}
 #fReq input:not([type=checkbox]),#fReq select{width:100%;box-sizing:border-box}`}));
 const steps=[0,1,2].map(()=>el("div",{className:"fs"}));
-const box=n=>E[n].closest("label"),first=[box("group"),box("component"),box("units")],second=[box("hospital"),box("other"),box("place"),document.getElementById("map").parentNode];
+const box=n=>E[n].closest("label"),first=[box("group"),box("component"),box("units"),box("backups")],second=[box("hospital"),box("other"),box("place"),document.getElementById("map").parentNode];
 const rest=[...f.children].filter(c=>!first.includes(c)&&!second.includes(c));
 steps[0].append(...first);steps[1].append(...second);steps[2].append(...rest);
 const bar=el("div",{className:"fbar"});bar.append(tx("span","1. Blood","১. রক্ত"),tx("span","2. Hospital","২. হাসপাতাল"),tx("span","3. Time & send","৩. সময় ও পাঠান"));
@@ -28,7 +28,7 @@ const send=f.querySelector("button:not([type=button]):not(.fs button[type])")||s
 (send.closest(".fs>*")||send).before(sum,count,okl);count.after(bank);
 let step=0,seq=0;
 function review(){const hosp=E.hospital.value==="other"?E.other.value:E.hospital.value;
- sum.textContent=`${E.group.value} · ${E.component.selectedOptions[0].text} · ${E.units.value} ${T("unit(s)","ব্যাগ")} · ${hosp}, ${E.place.selectedOptions[0].text} · ${E.when.value?new Date(E.when.value).toLocaleString(bn?"bn-BD":"en-BD"):T("time not set","সময় দিন")}`}
+ sum.textContent=`${E.group.value} · ${E.component.selectedOptions[0].text} · ${E.units.value} ${T("unit(s)","ব্যাগ")} · ${E.backups.value} ${T("backup donor(s)","জন বিকল্প দাতা")} · ${hosp}, ${E.place.selectedOptions[0].text} · ${E.when.value?new Date(E.when.value).toLocaleString(bn?"bn-BD":"en-BD"):T("time not set","সময় দিন")}`}
 async function nearby(){if(!db)return;const mine=++seq;if(!(await db.auth.getSession()).data.session){count.hidden=true;return}const p=P[E.place.value],g=E.group.value,at=window.pin||[p[2],p[3]],km=+(f.querySelector("select:not([name])")?.value||15);
  const {data,error}=await db.rpc("donor_count",{p_abo:g.slice(0,-1),p_rh:g.slice(-1),p_component:E.component.value,p_lat:at[0],p_lng:at[1],p_km:km});
  if(mine!==seq)return;count.hidden=!!error||data===null;const n=data===0?T("No","কোনো"):data===1?T("Fewer than 5","৫ জনের কম"):data+"+";
@@ -39,11 +39,11 @@ next.onclick=()=>{if(!valid())return;if(step===1&&E.hospital.value==="other"&&!w
 back.onclick=()=>show(step-1);
 f.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"&&step<2){e.preventDefault();next.click()}});
 // draft (kept 2 hours on this device)
-const fields=["group","component","units","hospital","other","place","when"];
+const fields=["group","component","units","backups","hospital","other","place","when"];
 function save(){try{localStorage[KEY]=JSON.stringify({at:Date.now(),v:Object.fromEntries(fields.map(n=>[n,E[n].value]))})}catch{}}
 function changed(){save();if(step===2){review();nearby()}}
 f.addEventListener("input",e=>{if(e.target!==find&&e.target!==ok)changed()});f.addEventListener("change",e=>{if(e.target!==find&&e.target!==ok)changed()});
-try{const d=JSON.parse(localStorage[KEY]);if(Date.now()-d.at<72e5){E.group.value=d.v.group;E.component.value=d.v.component;E.units.value=d.v.units;
+try{const d=JSON.parse(localStorage[KEY]);if(Date.now()-d.at<72e5){E.group.value=d.v.group;E.component.value=d.v.component;E.units.value=d.v.units;E.backups.value=d.v.backups??"2";
  E.hospital.value=d.v.hospital;E.hospital.dispatchEvent(new Event("change"));E.other.value=d.v.other;E.place.value=d.v.place;E.place.dispatchEvent(new Event("change"));E.when.value=d.v.when;save();
  say(T("Your unsent request was restored. Check the map pin.","আগের অনুরোধটি ফিরিয়ে আনা হয়েছে। ম্যাপ দেখে নিন।"))}}catch{}
 if(db){const rpc=db.rpc.bind(db);db.rpc=(n,a)=>{const q=rpc(n,a);return n!=="create_request"&&n!=="org_post"?q:q.then(r=>{if(!r.error)try{localStorage.removeItem(KEY)}catch{}return r})};

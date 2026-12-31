@@ -31,7 +31,7 @@ db.auth.onAuthStateChange((_,s)=>setTimeout(async()=>{if(!s)return;
  const o=[...e.place.options].find(o=>P[o.value]&&P[o.value][0]===p.area&&P[o.value][1]===p.district);if(o)e.place.value=o.value}));
 // Donor coordination and timeline
 const list=document.getElementById("list");if(!list)return;
-const EV={created:["Request created","অনুরোধ তৈরি"],donors_notified:["Donors notified","দাতাদের জানানো হয়েছে"],accepted:["Donor accepted","দাতা রাজি"],
+const EV={backup_promoted:["Backup donor moved up","বিকল্প দাতা নিশ্চিত হলেন"],created:["Request created","অনুরোধ তৈরি"],donors_notified:["Donors notified","দাতাদের জানানো হয়েছে"],accepted:["Donor accepted","দাতা রাজি"],
  declined:["Donor declined","দাতা না বলেছেন"],withdrawn:["Donor withdrew","দাতা সরে গেছেন"],hospital_contacted:["Hospital contacted","হাসপাতালে যোগাযোগ"],
  on_way:["Donor on the way","দাতা আসছেন"],arrived:["Donor arrived","দাতা পৌঁছেছেন"],donation_confirmed:["Donation completed","রক্তদান সম্পন্ন"],
  request_updated:["Request updated","অনুরোধ হালনাগাদ"],request_fulfilled:["Request fulfilled","অনুরোধ পূরণ"],coordination_failed:["Did not work out","যোগাযোগ ব্যর্থ"],
@@ -41,9 +41,9 @@ async function draw(card){const id=card.querySelector("[data-a][data-id]")?.data
  const {data:x,error}=await db.rpc("coordination",{rid:id});if(error||!x)return;
  const ev=x.events||[];if(x.expired_at)ev.push({event:"closed",at:x.expired_at});
  const box=document.createElement("div");box.className="co";
- box.innerHTML=(x.mine?`<div class="co-n">${[[x.contacted,"Contacted","যোগাযোগ"],[`${x.confirmed}/${x.units}`,"Confirmed","নিশ্চিত"],[x.backup,"Backup","বিকল্প"]].map(([v,e,b])=>`<div><b>${v}</b>${T(e,b)}</div>`).join("")}</div>`+
+ box.innerHTML=(x.mine?`<div class="co-n">${[[x.contacted,"Contacted","যোগাযোগ"],[`${x.confirmed}/${x.units}`,"Confirmed","নিশ্চিত"],[`${x.backup}/${x.backups_wanted}`,"Backup","বিকল্প"]].map(([v,e,b])=>`<div><b>${v}</b>${T(e,b)}</div>`).join("")}</div>`+
   (x.people||[]).map(p=>`<div class="co-p"><span>${esc(p.name)}${p.progress?` · ${say2(EV[p.progress])}`:""}</span><b>${say2(ROLE[p.role])}</b></div>`).join("")+
-  (!x.closed&&x.confirmed>=x.units?`<p>${T("Enough donors confirmed. New alerts are paused.","যথেষ্ট দাতা নিশ্চিত। নতুন বার্তা বন্ধ।")}</p>`:"")
+  (!x.closed&&x.confirmed>=x.units&&x.backup>=x.backups_wanted?`<p>${T("Enough donors confirmed. New alerts are paused.","যথেষ্ট দাতা নিশ্চিত। নতুন বার্তা বন্ধ।")}</p>`:"")
   :x.my_role&&!x.closed?`<p><b>${x.my_role==="backup"?T("You are a backup donor. Please wait for a call before travelling.","আপনি বিকল্প দাতা। ফোন পাওয়ার পর রওনা দিন।"):T("You are a confirmed donor.","আপনি নিশ্চিত দাতা।")}</b></p>`:"")+
   `<details><summary>${T("Timeline","টাইমলাইন")}</summary><ol>${ev.map(e=>`<li>${EV[e.event]?say2(EV[e.event]):esc(e.event)}${e.n?` (${e.n})`:""}<small>${new Date(e.at).toLocaleString(bn?"bn-BD":"en-BD",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</small></li>`).join("")}</ol></details>`;
  if(x.mine&&!x.closed&&!ev.some(e=>e.event==="hospital_contacted")){const b=document.createElement("button");b.type="button";b.className="alt";

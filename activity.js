@@ -5,23 +5,11 @@ const ST={open:["Looking for donors","দাতা খোঁজা হচ্ছ�
 const EV={created:["Request created","অনুরোধ তৈরি"],donors_notified:["Donors notified","দাতাদের জানানো হয়েছে"],accepted:["Donor accepted","দাতা রাজি"],declined:["Donor declined","দাতা না বলেছেন"],withdrawn:["Donor withdrew","দাতা সরে গেছেন"],hospital_contacted:["Hospital contacted","হাসপাতালে যোগাযোগ"],on_way:["Donor on the way","দাতা আসছেন"],arrived:["Donor arrived","দাতা পৌঁছেছেন"],donation_confirmed:["Donation completed","রক্তদান সম্পন্ন"],request_updated:["Request updated","অনুরোধ হালনাগাদ"],request_fulfilled:["Request fulfilled","অনুরোধ পূরণ"],coordination_failed:["Did not work out","যোগাযোগ ব্যর্থ"],cancelled:["Request cancelled","অনুরোধ বাতিল"],closed:["Request closed","অনুরোধ বন্ধ"]};
 const PAGE=10,open=new Set();let tab="",size=PAGE,seq=0,D=null;
 let pushOn=false;
-// This phone's current notification subscription, if any
-const getSub=async()=>("serviceWorker" in navigator&&"PushManager" in window&&Notification.permission==="granted")?(await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription():null;
-const checkPush=async()=>{try{pushOn=!!(await getSub())}catch{pushOn=false}};
+const checkPush=async()=>{try{pushOn=!!(await Push.get())}catch{pushOn=false}};
 let pushErr="";
-const supported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
-async function enable(){
- if(!supported())throw new Error(t("This browser can't show notifications. Open the site in Chrome. On iPhone, add it to the Home Screen first.","এই ব্রাউজারে নোটিফিকেশন চলে না। Chrome-এ খুলুন। আইফোনে আগে Home Screen-এ যোগ করুন।"));
- if(await Notification.requestPermission()!=="granted")throw new Error(t("Notifications are blocked. Allow them for this site in your browser settings.","নোটিফিকেশন বন্ধ করা আছে। ব্রাউজার সেটিংসে অনুমতি দিন।"));
- await navigator.serviceWorker.register("sw.js");const reg=await navigator.serviceWorker.ready;
- const key=Uint8Array.from(atob(VAPID_PUBLIC.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
- const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key}),j=sub.toJSON();
- const {error}=await db.rpc("save_sub",{p_endpoint:j.endpoint,p_key:j.keys.p256dh,p_auth:j.keys.auth,p_lang:bn?"bn":"en"});
- if(error){await sub.unsubscribe();throw new Error(error.message)}}
-// Once unsubscribed, send-push deletes the saved row the next time it tries this phone
 async function togglePush(){pushErr="";
- if(pushOn){const s=await getSub();if(s&&!await s.unsubscribe())throw new Error(t("Could not turn off. Try again.","বন্ধ করা যায়নি। আবার চেষ্টা করুন।"));say(t("Notifications are off.","নোটিফিকেশন বন্ধ হয়েছে।"))}
- else{await enable();say(t("Notifications are on.","নোটিফিকেশন চালু হয়েছে।"))}}
+ if(pushOn){await Push.disable();say(t("Notifications are off.","নোটিফিকেশন বন্ধ হয়েছে।"))}
+ else await enablePush()}
 const L=p=>t(...p);
 const when=d=>new Date(d).toLocaleString(bn?"bn-BD":"en-BD",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
 const tag=(c,x)=>`<span class="tag ${c}">${x}</span>`;

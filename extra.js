@@ -5,17 +5,32 @@ const baseSay=say;say=m=>baseSay(ERR[m]?t(...ERR[m]):m);
 function share(r){const text=`${r.abo+r.rh} blood needed at ${r.hospital}, ${r.area}, by ${new Date(r.needed_by).toLocaleString("en-BD")}. Can you help? / রক্ত প্রয়োজন`;
  return `<br><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text+" "+SITE)}">WhatsApp</a> <a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(SITE)}">Facebook</a> <button class="alt" data-copy="${esc(text+" "+SITE)}">${t("Copy","কপি")}</button>`}
 document.addEventListener("click",async e=>{const c=e.target.dataset?.copy;if(c){try{await navigator.clipboard.writeText(c);say(t("Copied.","কপি হয়েছে।"))}catch{say(c)}}
- if(e.target.id==="out"&&"serviceWorker" in navigator)navigator.serviceWorker.getRegistration().then(r=>r?.pushManager?.getSubscription()).then(s=>s?.unsubscribe())},true);
+ if(e.target.id==="out"&&"serviceWorker" in navigator)Push.forget(),navigator.serviceWorker.getRegistration().then(r=>r?.pushManager?.getSubscription()).then(s=>s?.unsubscribe())},true);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
-async function enablePush(){
- if(!("PushManager" in window))return say(t("On iPhone: tap Share, Add to Home Screen, then open the app.","আইফোনে: Share → Add to Home Screen, তারপর অ্যাপ খুলুন।"));
- if(!VAPID_PUBLIC)return say("Notifications are not set up yet.");
- if(await Notification.requestPermission()!=="granted")return say(t("Notifications are blocked in settings.","সেটিংসে নোটিফিকেশন বন্ধ।"));
- const reg=await navigator.serviceWorker.ready;
- const key=Uint8Array.from(atob(VAPID_PUBLIC.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
- const s=(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})).toJSON();
- const {error}=await db.rpc("save_sub",{p_endpoint:s.endpoint,p_key:s.keys.p256dh,p_auth:s.keys.auth,p_lang:bn?"bn":"en"});
- say(error?error.message:t("Notifications are on.","নোটিফিকেশন চালু হয়েছে।"))}
+// Phone notifications, shared by the profile switch, My activity and the dashboard
+const Push=(()=>{
+ const supported=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
+ const get=async()=>supported()&&Notification.permission==="granted"?(await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription():null;
+ const flag=v=>{try{if(v===undefined)return localStorage.push;v?localStorage.push="1":localStorage.removeItem("push")}catch{}};
+ async function subscribe(){
+  await navigator.serviceWorker.register("sw.js");const reg=await navigator.serviceWorker.ready;
+  const key=Uint8Array.from(atob(VAPID_PUBLIC.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+  return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key})}
+ async function save(s){const j=s.toJSON();
+  return (await db.rpc("save_sub",{p_endpoint:j.endpoint,p_key:j.keys.p256dh,p_auth:j.keys.auth,p_lang:localStorage.lang==="bn"||bn?"bn":"en"})).error}
+ async function enable(){
+  if(!supported())throw new Error(t("This browser can't show notifications. Open the site in Chrome. On iPhone, add it to the Home Screen first.","এই ব্রাউজারে নোটিফিকেশন চলে না। Chrome-এ খুলুন। আইফোনে আগে Home Screen-এ যোগ করুন।"));
+  if(await Notification.requestPermission()!=="granted")throw new Error(t("Notifications are blocked. Allow them for this site in your browser settings.","নোটিফিকেশন বন্ধ করা আছে। ব্রাউজার সেটিংসে অনুমতি দিন।"));
+  const s=await subscribe(),error=await save(s);
+  if(error){await s.unsubscribe();throw new Error(error.message)}flag(true)}
+ async function disable(){const s=await get();if(s&&!await s.unsubscribe())throw new Error(t("Could not turn off. Try again.","বন্ধ করা যায়নি। আবার চেষ্টা করুন।"));flag(false)}
+ // On every visit: re-save this phone, and re-subscribe if the browser dropped a switched-on subscription
+ async function sync(){try{if(!db||!supported()||Notification.permission!=="granted")return;
+  if(!(await db.auth.getSession()).data.session)return;
+  let s=await get();if(!s&&flag())s=await subscribe();if(s&&!await save(s))flag(true)}catch{}}
+ return {get,enable,disable,sync,forget:()=>flag(false)}})();
+async function enablePush(){await Push.enable();say(t("Notifications are on.","নোটিফিকেশন চালু হয়েছে।"))}
+setTimeout(Push.sync,1500);
 function certificate(name,h){const c=document.createElement("canvas");c.width=1200;c.height=850;const x=c.getContext("2d");
  x.fillStyle="#FAFAF8";x.fillRect(0,0,1200,850);x.strokeStyle="#C62828";x.lineWidth=18;x.strokeRect(30,30,1140,790);x.textAlign="center";
  [["Certificate of Appreciation",56,190,"#7F1D1D"],["LifeLink BD thanks",30,300,"#202124"],[name,64,400,"#C62828"],["for donating blood",30,480,"#202124"],[h.hospital,34,545,"#202124"],[new Date(h.created_at).toLocaleDateString("en-GB"),28,610,"#202124"],["Confirmed by the requester. Not a medical document.",22,750,"#666"]].forEach(([s,z,y,col])=>{x.font=`600 ${z}px sans-serif`;x.fillStyle=col;x.fillText(s,600,y,1050)});

@@ -39,3 +39,13 @@ html nav.tabs.has-glide a[href].on{color:#fff!important}
 .nsw.squash .sw-track:after,:is(#act,#fDonor) .sw input.squash:after{animation:knob-squash .4s ease}
 @keyframes knob-squash{40%{scale:1.35 .72}70%{scale:.92 1.08}}
 @media(prefers-reduced-motion:reduce){.has-glide>.glide,.sw-track:after,:is(#act,#fDonor) .sw input:after{animation:none!important;transition:none!important}}
+
+/* Profile notification switch */
+#acc button.nsw{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;margin:0;padding:4px 0;background:none;color:var(--ink);border:0;box-shadow:none;opacity:1}
+/* Ringing bell: once when a page opens, and every few seconds while something is unread */
+#bell svg{transform-origin:50% 12%}
+#bell.ring svg{animation:bell-ring 1s ease-in-out}
+#bell.unread:not(.ring) svg{animation:bell-again 4s ease-in-out infinite}
+@keyframes bell-ring{10%,50%{rotate:18deg}30%,70%{rotate:-18deg}85%{rotate:8deg}0%,100%{rotate:0deg}}
+@keyframes bell-again{3%,13%{rotate:18deg}8%,18%{rotate:-18deg}22%{rotate:8deg}0%,26%,100%{rotate:0deg}}
+@media(prefers-reduced-motion:reduce){#bell svg{animation:none!important}}

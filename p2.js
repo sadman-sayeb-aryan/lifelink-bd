@@ -25,7 +25,10 @@ const bell=document.createElement("a");bell.href="notifications.html";bell.id="b
 document.getElementById("lang")?.before(bell);
 const K={confirm_donation:["Confirm your donation","রক্তদান নিশ্চিত করুন"],blood_needed:["Compatible blood request","রক্তের অনুরোধ"],donor_accepted:["A donor accepted","দাতা রাজি"],donor_withdrew:["A donor withdrew","দাতা সরে গেছেন"],request_cancelled:["Request cancelled","অনুরোধ বাতিল"],request_updated:["Request updated","অনুরোধ হালনাগাদ"],request_fulfilled:["Request fulfilled","অনুরোধ পূরণ"],donor_on_way:["Donor on the way","দাতা আসছেন"],donor_arrived:["Donor arrived","দাতা পৌঁছেছেন"],contact_request:["Someone asked for your number","কেউ আপনার নম্বর চাইছেন"],contact_accepted:["A donor shared their number","দাতা নম্বর দিয়েছেন"],can_donate_again:["Availability reminder","রক্তদানের রিমাইন্ডার"]};
 const box=document.getElementById("notes");
-async function refresh(){const {count}=await db.from("notifications").select("id",{count:"exact",head:true}).is("read_at",null);bell.querySelector("b").textContent=count>99?"99+":count||"";
+const ring=()=>{bell.classList.remove("ring");bell.offsetWidth;bell.classList.add("ring")};
+setTimeout(ring,600);bell.addEventListener("animationend",()=>bell.classList.remove("ring"));
+navigator.serviceWorker?.addEventListener("message",e=>{if(e.data==="push"){ring();refresh()}});
+async function refresh(){const {count}=await db.from("notifications").select("id",{count:"exact",head:true}).is("read_at",null);bell.querySelector("b").textContent=count>99?"99+":count||"";bell.classList.toggle("unread",!!count);
  if(count!=null){document.title=(count?`(${count}) `:"")+document.title.replace(/^\(\d+\) /,"");(count?navigator.setAppBadge?.(count):navigator.clearAppBadge?.())?.catch(()=>{})}
  if(!box)return;const {data,error}=await db.from("notifications").select("*").order("created_at",{ascending:false}).limit(50);
  if(error){box.textContent=error.message;return}

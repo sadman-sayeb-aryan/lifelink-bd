@@ -59,15 +59,23 @@ function member(){const {profile:p,donor:d,contact:c,donations}=D,n=(donations||
  ${d?`<form data-f="pause"><h2>${t("Donor settings","দাতা সেটিংস")}</h2><p><b>${d.available&&!d.resume_on?t("You are available to donate.","আপনি রক্ত দিতে প্রস্তুত।"):d.resume_on?t("Alerts paused until ","বার্তা বন্ধ থাকবে ")+esc(d.resume_on):t("You are not available.","আপনি এখন প্রস্তুত নন।")}</b></p>${d.last_donation?`<p class="sub">${t("Last donation","সর্বশেষ রক্তদান")}: ${esc(d.last_donation)}</p>`:""}
   ${d.available&&!d.resume_on?"":`<button type="button" data-a="resume">${t("I am available now","আমি এখন প্রস্তুত")}</button>`}<label>${t("Pause alerts until","কবে পর্যন্ত বন্ধ রাখবেন")}<input type="date" name="until" min="${tomorrow}" required></label><button class="alt">${t("Pause","বন্ধ রাখুন")}</button></form>`
  :`<div class="box"><h2>${t("Become a donor","রক্তদাতা হোন")}</h2><p class="sub">${t("Get requests from people near you.","কাছের মানুষের অনুরোধ পান।")}</p><a class="btn" href="donor.html">${t("Create donor profile","দাতা প্রোফাইল তৈরি করুন")}</a></div>`}
+ <div class="box"><button type="button" class="nsw" role="switch" aria-checked="${pushOn}" data-a="push"><span>${t("Notifications","নোটিফিকেশন")}</span><span class="sw-track" aria-hidden="true"></span></button><p class="sub" role="status">${t("Get alerts on this phone, even when the app is closed.","অ্যাপ বন্ধ থাকলেও এই ফোনে বার্তা পান।")}</p></div>
  <nav class="box menu">${[["activity",t("My activity","আমার কার্যক্রম")],["notifications",t("Notifications","নোটিফিকেশন")],d&&["card",t("My donor ID","আমার দাতা আইডি")],d&&["donor",t("Edit donor profile","দাতা প্রোফাইল সম্পাদনা")],["contact",t("Help and support","সহায়তা")],["privacy",t("Privacy","গোপনীয়তা")]].filter(Boolean).map(([h,l])=>`<a href="${h}.html">${l}</a>`).join("")}</nav>
  <button type="button" class="alt" data-a="export">${t("Download my data","আমার তথ্য ডাউনলোড")}</button><button type="button" class="alt" id="out" data-a="out">${t("Log out","লগআউট")}</button>
  <p>&nbsp;</p><details><summary>${t("Delete my account","আমার অ্যাকাউন্ট মুছুন")}</summary><div><p>${t("This permanently deletes your account and data. Type DELETE to confirm.","অ্যাকাউন্ট ও তথ্য স্থায়ীভাবে মুছে যাবে। নিশ্চিত করতে DELETE লিখুন।")}</p><label>DELETE<input data-confirm autocomplete="off" autocapitalize="characters"></label><button type="button" class="hold" data-hold disabled>${t("Hold to delete permanently","মুছতে চেপে ধরে রাখুন")}</button></div></details>`}
 
+let pushOn=false;
+const readPush=async()=>{try{pushOn=!!(await Push.get())}catch{pushOn=false}root.querySelector(".nsw")?.setAttribute("aria-checked",pushOn)};
+async function switchPush(el){el.disabled=true;const want=!pushOn,flip=on=>{el.setAttribute("aria-checked",on);el.classList.remove("squash");el.offsetWidth;el.classList.add("squash")};
+ flip(want);
+ try{if(want)await enablePush();else{await Push.disable();say(t("Notifications are off.","নোটিফিকেশন বন্ধ হয়েছে।"))}}catch(x){say(x.message)}
+ await readPush();if(pushOn!==want)flip(pushOn);el.disabled=false}
 function draw(){
  // keep what the person has typed when the language changes
  const typed=[...root.querySelectorAll("form input[name]")].filter(i=>i.value!==i.defaultValue).map(i=>[i.closest("form").dataset.f,i.name,i.value]);
  document.title=(user?t("My profile","আমার প্রোফাইল"):t("Sign in","লগইন"))+" | LifeLink BD";
  root.innerHTML=recovery?newPassword():!user?guest():D?member():'<div class="skel"></div><div class="skel"></div>';
+ if(root.querySelector(".nsw"))readPush();
  typed.forEach(([f,n,v])=>{const i=root.querySelector(`form[data-f="${f}"] [name="${n}"]`);if(i)i.value=v})}
 
 async function load(){const n=++seq,uid=user?.id;if(!uid){D=null;photo="";return draw()}
@@ -108,6 +116,7 @@ root.addEventListener("submit",async e=>{e.preventDefault();const f=e.target,v=O
  }catch(x){say(x.message)}finally{b.disabled=false}});
 
 root.addEventListener("click",async e=>{const el=e.target.closest("[data-a]");if(!el)return;const a=el.dataset.a;
+ if(a==="push")return switchPush(el);
  if(a==="in"||a==="up"||a==="forgot"){const email=root.querySelector("[name=email]")?.value;if(email)store.set("ll_email",email);view=a;formError="";return draw()}
  if(a==="typo"){root.querySelector("[name=email]").value=el.dataset.v;el.hidden=true;return}
  if(a==="google")return run(el,async()=>{await get(db.auth.signInWithOAuth({provider:"google",options:{redirectTo:back,queryParams:{prompt:"select_account"}}}))});

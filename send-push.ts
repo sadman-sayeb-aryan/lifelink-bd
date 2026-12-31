@@ -27,10 +27,11 @@ Deno.serve(async (req) => {
   await Promise.all((data ?? []).map(async (s) => {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ body: TEXT[record.kind]?.[s.lang === "bn" ? 1 : 0], url: record.kind.startsWith("contact_") ? "donors.html" : "activity.html" }), { urgency: "high", TTL: 3600 });
+        JSON.stringify({ body: TEXT[record.kind]?.[s.lang === "bn" ? 1 : 0], url: record.kind.startsWith("contact_") ? "donors.html" : "activity.html" }), { urgency: "high", TTL: 86400 }); // phones that are offline get it within a day
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
       if (code === 404 || code === 410) await db.from("push_subs").delete().eq("endpoint", s.endpoint);
+      else console.error("send-push failed", new URL(s.endpoint).host, code, (e as { body?: string }).body);
     }
   }));
   return new Response("ok");

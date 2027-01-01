@@ -25,7 +25,10 @@ async function settings(uid){const box=$i("prefs");if(!box)return;
 const sf=$i("sf");
 if(sf){$i("sg").innerHTML=G.map(g=>`<option>${g}</option>`).join("");const areas=P.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("");$i("sa").innerHTML=areas;
  sf.onsubmit=async e=>{e.preventDefault();const out=$i("sr"),p=P[$i("sa").value];if(!(await db.auth.getSession()).data.session){out.innerHTML=`<p><a href="account.html">${L("Sign in to search donors.","দাতা খুঁজতে লগইন করুন।")}</a></p>`;return}
+  const h=window.fromHospital?.on()?await window.fromHospital.get():null;
+  if(window.fromHospital?.on()&&!h){out.replaceChildren();say(T("Choose a hospital first.","আগে হাসপাতাল বাছুন।"));return window.fromHospital.open()}
   out.textContent=T("Searching…","খোঁজা হচ্ছে…");
-  const {data,error}=await db.rpc("search_donors",{p_group:$i("sg").value,p_lat:p[2],p_lng:p[3],p_km:+$i("sk").value,p_area:$i("so").checked?p[0]:null,p_verified:$i("sv").checked,p_recent:$i("sc").checked});
-  out.innerHTML=error?esc(error.message):data.length?data.map(d=>`<div class="item">${esc(d.area)} · ~${d.km} km${d.verified?" · "+L("Verified","যাচাইকৃত"):""}${d.recent?" · "+L("Recently active","সম্প্রতি সক্রিয়"):""}</div>`).join(""):`<p>${L("No matching available donors. Sign in and save your number to search.","কোনো দাতা পাওয়া যায়নি। লগইন করে নম্বর দিন।")}</p>`}}
+  const {data,error}=await db.rpc("search_donors",{p_group:$i("sg").value,p_lat:h?h.lat:p[2],p_lng:h?h.lng:p[3],p_km:+$i("sk").value,p_area:!h&&$i("so").checked?p[0]:null,p_verified:$i("sv").checked,p_recent:$i("sc").checked});
+  const note=h?`<p><b>${T("Distances from","দূরত্ব মাপা হয়েছে")} ${esc(h.name)}${T("",  " থেকে")}</b>${h.exact?"":`<br>${T("Exact spot unknown, so measured from the middle of","সঠিক অবস্থান জানা নেই, তাই মাপা হয়েছে এলাকার মাঝখান থেকে:")} ${esc(h.area)}.`}</p>`:"";
+  out.innerHTML=error?esc(error.message):data.length?note+data.map(d=>`<div class="item">${esc(d.area)} · ~${d.km} km${d.verified?" · "+L("Verified","যাচাইকৃত"):""}${d.recent?" · "+L("Recently active","সম্প্রতি সক্রিয়"):""}</div>`).join(""):`<p>${L("No matching available donors. Sign in and save your number to search.","কোনো দাতা পাওয়া যায়নি। লগইন করে নম্বর দিন।")}</p>`}}
 db.auth.onAuthStateChange((_,s)=>setTimeout(()=>{if(s){db.rpc("touch_active").then(()=>{});settings(s.user.id)}},0))})();

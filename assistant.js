@@ -66,7 +66,7 @@ async function ask(q){if(busy)return;if(q)chat.push({role:"user",content:q,at:ne
  const {data:kb}=await db.rpc("ai_faq");(kb||[]).forEach(k=>log.append(el("details",{className:"m"},el("summary",{textContent:k.title}),k.body)));
  log.append(btn("Retry",()=>ask()))}
 async function support(){const {data:{session}}=await db.auth.getSession();log.replaceChildren();
- if(!session)return log.append(el("div",{className:"m",textContent:"Sign in to send a support request, or email sadmansayebaryan@gmail.com. It is not monitored around the clock."}),btn("Back",draw));
+ if(!session)return log.append(el("div",{className:"m",textContent:"Sign in to send a support request, or email lifelink.bangladesh@gmail.com. It is not monitored around the clock."}),btn("Back",draw));
  const cat=el("select",{},...["Account","Donor verification","Blood request","Technical","Privacy","Suspicious activity","General"].map(c=>new Option(c))),msg=el("textarea",{maxLength:1500,rows:5,ariaLabel:"Describe the problem"});
  log.append("Reviewed later, not a live chat. Include how we can reach you.",cat,msg,btn("Send request",async()=>{const {error}=await db.from("ai_tickets").insert({category:cat.value,message:msg.value});log.append(el("p",{textContent:error?"Not sent: write at least 5 characters and try again.":"Sent."}))}),btn("Back",draw))}
 form.onsubmit=e=>{e.preventDefault();const q=input.value.trim();if(q&&!busy){input.value="";ask(q)}};draw()})();

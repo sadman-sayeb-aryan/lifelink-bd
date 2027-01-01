@@ -47,4 +47,10 @@ if(db){const rpc=db.rpc.bind(db);db.rpc=(n,a)=>{const q=rpc(n,a);return n!=="cre
  db.auth.getSession().then(({data})=>warn.hidden=!!data.session);
  db.from("hospital_pins").select("*").then(({data})=>window.HP=Object.fromEntries((data||[]).map(x=>[x.name,[x.lat,x.lng]])))}
 document.getElementById("lang")?.addEventListener("click",()=>setTimeout(()=>{if(step===2){review();nearby()}}));
-show(0)})();
+// Emergency mode: one tap fills in the urgent choices
+const sos=tx("button","🚨 Emergency: I need blood now","🚨 জরুরি: এখনই রক্ত দরকার",{type:"button",className:"sos"}),on=el("p",{className:"note",hidden:true});
+on.append(tx("span","Emergency mode is on: Critical, needed within 2 hours, 3 backup donors. Choose the blood group and hospital, then send. In danger, call ","জরুরি মোড চালু: অতি জরুরি, ২ ঘণ্টার মধ্যে, ৩ জন বিকল্প দাতা। রক্তের গ্রুপ ও হাসপাতাল বেছে পাঠান। বিপদে কল করুন "),el("a",{href:"tel:999",textContent:"999"}));
+document.head.append(el("style",{textContent:`.sos{width:100%;min-height:54px;font-size:17px;font-weight:800;background:#b3001b;color:#fff;border:0;border-radius:14px;margin:0 0 8px}`}));
+function emergency(){const x=document.getElementById("xp");if(x)x.value="critical";E.when.value=local(new Date(Date.now()+2*36e5));E.backups.value="3";if(!E.group.querySelector('option[value=""]')){const o=new Option(T("Choose blood group","রক্তের গ্রুপ বাছুন"),"");E.group.prepend(o);E.group.required=true}E.group.value="";on.hidden=false;sos.hidden=true;show(0);changed();E.group.focus()}
+sos.onclick=emergency;f.before(sos,on);
+show(0);if(new URLSearchParams(location.search).get("emergency"))emergency()})();

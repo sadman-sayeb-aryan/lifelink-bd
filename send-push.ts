@@ -25,10 +25,27 @@ Deno.serve(async (req) => {
   const { record } = await req.json();
   if (record.silent) return new Response("quiet");
   const { data } = await db.from("push_subs").select("*").eq("user_id", record.user_id);
+  // for a blood alert, put the group, hospital, distance and time on the lock screen
+  let r: any = null, km: number | null = null;
+  if (record.request_id && (record.kind === "blood_needed" || record.kind === "backup_needed")) {
+    r = (await db.from("blood_requests").select("abo,rh,hospital,area,needed_by,priority").eq("id", record.request_id).maybeSingle()).data;
+    km = (await db.from("request_matches").select("distance_km").eq("request_id", record.request_id).eq("donor", record.user_id).maybeSingle()).data?.distance_km ?? null;
+  }
+  const critical = r?.priority === "critical";
+  const message = (lang: string) => {
+    const i = lang === "bn" ? 1 : 0, plain = TEXT[record.kind]?.[i];
+    const url = record.kind.startsWith("contact_") ? "donors.html" : record.request_id ? `activity.html?r=${record.request_id}` : "activity.html";
+    if (!r) return { body: plain, url };
+    const by = new Date(r.needed_by).toLocaleString(i ? "bn-BD" : "en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    const level = critical ? (i ? "🚨 অতি জরুরি" : "🚨 CRITICAL") : r.priority === "urgent" ? (i ? "জরুরি" : "Urgent") : "";
+    const title = `${level ? level + ": " : ""}${r.abo}${r.rh} ${i ? "রক্ত প্রয়োজন" : "blood needed"}`;
+    const where = `${r.hospital}, ${r.area}${km != null ? ` · ${km} ${i ? "কিমি" : "km"}` : ""} · ${i ? "প্রয়োজন" : "by"} ${by}`;
+    return { title, body: record.kind === "backup_needed" ? `${plain}\n${where}` : where, url, critical };
+  };
   await Promise.all((data ?? []).map(async (s) => {
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-        JSON.stringify({ body: TEXT[record.kind]?.[s.lang === "bn" ? 1 : 0], url: record.kind.startsWith("contact_") ? "donors.html" : "activity.html" }), { urgency: "high", TTL: 86400 }); // phones that are offline get it within a day
+        JSON.stringify(message(s.lang)), { urgency: "high", TTL: 86400 }); // phones that are offline get it within a day
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode;
       if (code === 404 || code === 410) await db.from("push_subs").delete().eq("endpoint", s.endpoint);

@@ -4,8 +4,10 @@ const opts=v=>Object.keys(PR).map(k=>`<option value="${k}" ${k===v?"selected":""
 // Extra fields on the request form
 const map=document.getElementById("map")?.parentElement;
 if(map)map.insertAdjacentHTML("beforebegin",`<label>${T("Priority","অগ্রাধিকার")}<select id="xp">${opts("urgent")}</select></label><label>${T("Patient name (optional)","রোগীর নাম (ঐচ্ছিক)")}<input id="xn" maxlength="80"></label><label>${T("Note for donors (optional)","দাতাদের জন্য নোট")}<input id="xo" maxlength="300"></label>`);
-const rpc=db.rpc.bind(db);db.rpc=(n,a)=>{const q=rpc(n,a);if(n!=="create_request"&&n!=="org_post")return q;
- return q.then(async r=>{const v=i=>document.getElementById(i)?.value;if(!r.error&&v("xp")){const {error}=await rpc("update_request",{rid:r.data,p_priority:v("xp"),p_patient:v("xn"),p_note:v("xo")});if(error)say("Request sent, but details were not saved: "+error.message)}return r})};
+const rpc=db.rpc.bind(db);db.rpc=(n,a)=>{const v=i=>document.getElementById(i)?.value;
+ if(n==="create_request"&&v("xp"))return rpc(n,{...a,p_priority:v("xp"),p_patient:v("xn"),p_note:v("xo")});
+ const q=rpc(n,a);if(n!=="org_post")return q;
+ return q.then(async r=>{if(!r.error&&v("xp")){const {error}=await rpc("update_request",{rid:r.data,p_priority:v("xp"),p_patient:v("xn"),p_note:v("xo")});if(error)say("Request sent, but details were not saved: "+error.message)}return r})};
 // Priority, details and editing on Activity cards
 const list=document.getElementById("list");
 async function decorate(){const cards=[...list.querySelectorAll(".item:not([data-x])")].filter(c=>c.querySelector("[data-a][data-id]"));if(!cards.length)return;

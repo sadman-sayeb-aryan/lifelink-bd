@@ -24,3 +24,7 @@ button.note{display:grid;width:100%;text-align:left;background:var(--card);color
 .maplibregl-ctrl-group button,.maplibregl-ctrl-group button:hover{width:36px;height:36px;min-height:0;padding:0;border:0;border-radius:6px;background-color:#fff;color:#222;box-shadow:none;font-weight:700}
 body:has(#radar) #ll-b{display:none}
 #rc{margin-right:8px}
+
+.fast{margin:10px 0;padding:14px;border:1.5px solid var(--line);border-radius:16px}.fast h3{margin:0 0 8px}.fast button,.fast .btn{display:block;width:100%;box-sizing:border-box;text-align:center;margin:6px 0}
+.fs-banks b{display:block;margin:10px 0 4px}.fs-bank{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;text-decoration:none;color:inherit;border-bottom:1px solid var(--line)}
+.fs-bank small{display:block;opacity:.7}.fs-bank i{font-style:normal;font-weight:800;color:#fff;background:#168653;border-radius:99px;padding:6px 16px}

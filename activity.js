@@ -123,8 +123,12 @@ async function render(force){const n=++seq,uid=user?.id;
  try{const [data]=await Promise.all([fetchAll(uid),checkPush()]);if(n!==seq)return;D=data;
   // Don't wipe a form while the person is typing in it
   if(!force&&root.contains(document.activeElement)&&document.activeElement.matches("input:not([type=checkbox]),select"))return;
-  draw()}catch(x){if(n!==seq)return;say(x.message);if(!D)root.innerHTML=`<div class="box empty">${t("Could not load. Check your connection.","লোড হয়নি। ইন্টারনেট দেখুন।")}<button type="button" class="wide" data-a="reload">${t("Try again","আবার চেষ্টা")}</button></div>`}}
+  draw();focusAsked()}catch(x){if(n!==seq)return;say(x.message);if(!D)root.innerHTML=`<div class="box empty">${t("Could not load. Check your connection.","লোড হয়নি। ইন্টারনেট দেখুন।")}<button type="button" class="wide" data-a="reload">${t("Try again","আবার চেষ্টা")}</button></div>`}}
 
+// opened from an alert: go straight to that request
+let asked=new URLSearchParams(location.search).get("r");
+function focusAsked(){if(!asked||!D)return;const mine=D.own.some(r=>r.id===asked),forMe=D.inc.some(r=>r.request_id===asked);
+ if(!mine&&!forMe)return;tab=mine?"mine":"me";draw();const card=root.querySelector(`[data-id="${CSS.escape(asked)}"]`)?.closest("article");asked=null;card?.scrollIntoView({block:"center"});card?.classList.add("wait")}
 root.addEventListener("toggle",e=>{const d=e.target,k=d.dataset?.k;if(!k)return;d.open?open.add(k):open.delete(k);if(d.open)d.querySelectorAll("[data-load]").forEach(details)},true);
 root.addEventListener("change",async e=>{if(e.target.id!=="avail")return;const on=e.target.checked;const {error}=await (on?db.rpc("pause_until",{d:null}):db.from("donor_profiles").update({available:false}).eq("user_id",user.id));
  if(error){e.target.checked=!on;return say(error.message)}D.profile.available=on;if(on)D.profile.resume_on=null;say(t("Saved.","সংরক্ষিত।"))});

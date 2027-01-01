@@ -23,7 +23,7 @@ let lib;
 function loadMap(){return window.maplibregl?Promise.resolve():lib||=new Promise((ok,no)=>{const add=(t,p,done)=>{const e=Object.assign(document.createElement(t),p);e.onload=done;e.onerror=()=>{lib=null;no()};document.head.append(e)},u="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl";
  add("link",{rel:"stylesheet",href:u+".css"});add("script",{src:u+".js"},()=>add("script",{src:"map3d.js?v=4"},ok))})}
 async function radar(id){close();localStorage.radar=id;document.getElementById("pill")?.remove();
- box=document.createElement("div");box.id="radar";box.innerHTML=`<div class="rmap"><div id="rmap"></div></div><div class="sheet"><h2 id="rt">${T("Searching for donors…","রক্তদাতা খোঁজা হচ্ছে…")}</h2><p id="rs"></p><div class="rn" id="rn"></div><div id="rl"></div><button type="button" id="rc">${T("Cancel request","অনুরোধ বাতিল করুন")}</button> <button type="button" class="alt" id="rx">${T("Close (search continues)","বন্ধ করুন (খোঁজা চলবে)")}</button></div>`;
+ box=document.createElement("div");box.id="radar";box.innerHTML=`<div class="rmap"><div id="rmap"></div></div><div class="sheet"><h2 id="rt">${T("Searching for donors…","রক্তদাতা খোঁজা হচ্ছে…")}</h2><p id="rs"></p><div class="rn" id="rn"></div><div id="rf"></div><div id="rl"></div><button type="button" id="rc">${T("Cancel request","অনুরোধ বাতিল করুন")}</button> <button type="button" class="alt" id="rx">${T("Close (search continues)","বন্ধ করুন (খোঁজা চলবে)")}</button></div>`;
  document.body.append(box);box.querySelector("#rx").onclick=close;chosen=null;let framed=false;
  const tap=e=>{const c=e.target.closest(".rd");if(c&&!e.target.closest("a"))show(+c.dataset.n,true)};box.querySelector("#rl").onclick=tap;box.querySelector("#rl").onkeydown=e=>{if(e.key==="Enter")tap(e)};
  const rc=box.querySelector("#rc");let armed;
@@ -39,6 +39,8 @@ async function radar(id){close();localStorage.radar=id;document.getElementById("
   spots=spread(r.donors||[]);marks.forEach(m=>m.remove());marks=map?spots.map(pin):[];
   const yes=spots.filter(d=>d.accepted),waiting=spots.length-yes.length;
   box.querySelector("#rs").textContent=r.hospital;
+  if(r.active&&r.grp&&!box.querySelector("#rf").childElementCount)faster(r,id);
+  if(!r.active)box.querySelector("#rf").replaceChildren();
   box.querySelector("#rn").innerHTML=[[r.notified,T("Alerted","জানানো হয়েছে")],[waiting,T("Waiting","অপেক্ষায়")],[yes.length,T("Accepted","রাজি")]].map(([v,l])=>`<div><b>${v}</b>${l}</div>`).join("");
   // redraw only when something changed, so scrolling and tapping are not interrupted
   const html=spots.map(card).join("")+(yes.length<spots.length?`<p class="sub">${T("A donor’s name and number appear after they accept.","দাতা রাজি হলে নাম ও নম্বর দেখা যাবে।")}</p>`:"")||`<p>${r.notified?T("Nobody is waiting to reply. Use “Notify more donors” in My activity.","কেউ উত্তরের অপেক্ষায় নেই। My activity থেকে আরও দাতাকে জানান।"):T("No matching donor is available nearby right now. Also contact the hospital blood bank.","এখন কাছাকাছি কোনো দাতা নেই। হাসপাতালের ব্লাড ব্যাংকেও যোগাযোগ করুন।")}</p>`;
@@ -50,6 +52,15 @@ async function radar(id){close();localStorage.radar=id;document.getElementById("
   box.classList.toggle("done",!r.active||spots.length>0);
   if(!r.active){clearInterval(timer);localStorage.removeItem("radar");rc.remove();box.querySelector("#rt").textContent=T("Search ended","খোঁজা শেষ")}};
  tick();timer=setInterval(tick,5000)}
+// Waiting is not the only way: spread the word and phone a blood bank at the same time
+async function faster(r,id){const at=box.querySelector("#rf");if(!at)return;
+ const link=new URL("help.html?r="+id,location.href).href,text=shareText(r),area=P.findIndex(p=>p[0]===r.area);
+ at.innerHTML=`<div class="fast"><h3>${T("Get blood faster","আরও দ্রুত রক্ত পান")}</h3><button type="button" class="fs-share">${T("Share to family and groups","পরিবার ও গ্রুপে শেয়ার করুন")}</button><p class="sub">${T("Anyone who matches can tap the link and accept, even if we did not alert them.","যার গ্রুপ মেলে, লিংকে চাপ দিয়ে রাজি হতে পারবেন।")}</p><div class="fs-banks"></div><a class="btn line" href="donors.html?${new URLSearchParams({g:r.grp,a:Math.max(area,0)})}">${T("Ask listed donors directly","তালিকার দাতাদের সরাসরি বলুন")}</a></div>`;
+ at.querySelector(".fs-share").onclick=async()=>{try{if(navigator.share)await navigator.share({text,url:link});else{await navigator.clipboard.writeText(text+" "+link);say(T("Copied. Paste it in your groups.","কপি হয়েছে। গ্রুপে পেস্ট করুন।"))}}catch{}};
+ const {data}=await db.from("blood_banks").select("name,area,phone,lat,lng").eq("visible",true);
+ const km=b=>{const p=b.lat!=null?[b.lat,b.lng]:P.find(x=>x[0]===b.area)?.slice(2,4);return p?111*Math.hypot(p[0]-r.lat,(p[1]-r.lng)*.92):999};
+ const near=(data||[]).filter(b=>b.phone).sort((a,b)=>km(a)-km(b)).slice(0,3),list=at.querySelector(".fs-banks");
+ if(near.length&&list)list.innerHTML=`<b>${T("Call a nearby blood bank now","কাছের ব্লাড ব্যাংকে এখনই কল করুন")}</b>`+near.map(b=>`<a class="fs-bank" href="tel:${esc(b.phone.replace(/[^+\d]/g,""))}"><span>${esc(b.name)}<small>${esc(b.area)}${km(b)<999?` · ${km(b).toFixed(1)} ${T("km","কিমি")}`:""}</small></span><i>${T("Call","কল")}</i></a>`).join("")}
 window.openRadar=radar;
 if(typeof db!=="undefined"&&db){const rpc=db.rpc.bind(db);db.rpc=(n,a)=>{const q=rpc(n,a);return n==="create_request"||n==="org_post"?q.then(r=>{if(!r.error&&typeof r.data==="string")radar(r.data);return r}):q};pill()}
 function gaps(){const home=document.querySelector("#donor")||(document.querySelector(".steps")?.closest("main"));if(!home)return;

@@ -4,17 +4,12 @@ const PR={critical:["Critical","অতি জরুরি"],urgent:["Urgent","�
 const ST={open:["Looking for donors","দাতা খোঁজা হচ্ছে"],accepted:["Donor accepted","দাতা রাজি"],fulfilled:["Fulfilled","পূরণ হয়েছে"],cancelled:["Cancelled","বাতিল"],expired:["Expired","সময় শেষ"]};
 const EV={backup_promoted:["Backup donor moved up","বিকল্প দাতা নিশ্চিত হলেন"],created:["Request created","অনুরোধ তৈরি"],donors_notified:["Donors notified","দাতাদের জানানো হয়েছে"],accepted:["Donor accepted","দাতা রাজি"],declined:["Donor declined","দাতা না বলেছেন"],withdrawn:["Donor withdrew","দাতা সরে গেছেন"],hospital_contacted:["Hospital contacted","হাসপাতালে যোগাযোগ"],on_way:["Donor on the way","দাতা আসছেন"],arrived:["Donor arrived","দাতা পৌঁছেছেন"],donation_confirmed:["Donation completed","রক্তদান সম্পন্ন"],request_updated:["Request updated","অনুরোধ হালনাগাদ"],request_fulfilled:["Request fulfilled","অনুরোধ পূরণ"],coordination_failed:["Did not work out","যোগাযোগ ব্যর্থ"],cancelled:["Request cancelled","অনুরোধ বাতিল"],closed:["Request closed","অনুরোধ বন্ধ"]};
 const PAGE=10,open=new Set();let tab="",size=PAGE,seq=0,D=null;
-let pushOn=false;
-const checkPush=async()=>{try{pushOn=!!(await Push.get())}catch{pushOn=false}};
-let pushErr="";
-async function togglePush(){pushErr="";
- if(pushOn){await Push.disable();say(t("Notifications are off.","নোটিফিকেশন বন্ধ হয়েছে।"))}
- else await enablePush()}
+let dirty=false,loaded=0;
 const L=p=>t(...p);
 const when=d=>new Date(d).toLocaleString(bn?"bn-BD":"en-BD",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
 const tag=(c,x)=>`<span class="tag ${c}">${x}</span>`;
 const B=(a,id,label,cls="",extra="")=>`<button type="button" class="${cls}" data-a="${a}" data-id="${id}" ${extra}>${label}</button>`;
-const empty=(msg,href,label)=>`<div class="box empty">${msg}${href?`<a class="btn wide" href="${href}">${label}</a>`:""}</div>`;
+const empty=(msg,href,label,icon="🩸")=>`<div class="box empty"><i aria-hidden="true">${icon}</i>${msg}${href?`<a class="btn wide" href="${href}">${label}</a>`:""}</div>`;
 const more=(key,title,body)=>`<details data-k="${key}" ${open.has(key)?"open":""}><summary>${title}</summary><div class="in">${body}</div></details>`;
 async function get(q){const {data,error}=await q;if(error)throw error;return data}
 const soft=q=>q.then(r=>r.error?null:r.data);
@@ -46,35 +41,52 @@ async function fetchAll(uid){
  let admin=[];if(roles?.admin)admin=(await soft(db.rpc("admin_list")))||[];
  return {claims,trips:trips||[],inc,own,more:rows.length>size,count,profile,hist:hist||[],track:track||[],roles:roles||{},extras:Object.fromEntries(extras.map(x=>[x.id,x])),admin}}
 
+// Time left until blood is needed; refreshed every 30 seconds
+function left(iso){const m=Math.floor((Date.parse(iso)-Date.now())/6e4);if(m<0)return t("Time has passed","সময় পেরিয়ে গেছে");
+ const d=Math.floor(m/1440),h=Math.floor(m%1440/60),x=m%60;
+ return d?t(`${d}d ${h}h left`,`${d} দিন ${h} ঘণ্টা বাকি`):h?t(`${h}h ${x}m left`,`${h} ঘণ্টা ${x} মিনিট বাকি`):t(`${x} min left`,`${x} মিনিট বাকি`)}
+const soon=iso=>Date.parse(iso)-Date.now()<3*36e5;
+const due=iso=>`<div class="due ${soon(iso)?"hot":""}"><b data-due="${esc(iso)}">${left(iso)}</b><span>${t("Needed by","প্রয়োজন")} ${when(iso)}</span></div>`;
+const steps=(names,done)=>`<ol class="steps" aria-label="${t("Progress","অগ্রগতি")}">${names.map((n,i)=>`<li class="${i<done?"done":i===done?"now":""}" ${i===done?'aria-current="step"':""}>${n}</li>`).join("")}</ol>`;
+const prio=x=>x&&x.priority!=="normal"?"p-"+x.priority:"";
+
 function top(){const p=D.profile;
- if(!p)return `<div class="box"><h3>${t("Become a donor","রক্তদাতা হোন")}</h3><p class="sub">${t("Create a donor profile to get nearby requests.","কাছের অনুরোধ পেতে দাতা প্রোফাইল তৈরি করুন।")}</p><a class="btn wide" href="donor.html">${t("Create donor profile","প্রোফাইল তৈরি করুন")}</a></div>`;
- const next=p.last_donation?Date.parse(p.last_donation)+120*864e5:0;
- return `<div class="box"><div class="head"><span class="grp">${esc(p.abo+p.rh)}</span><div><h3>${esc(p.display_name)}</h3><p class="sub">${t("Confirmed donations","নিশ্চিত রক্তদান")}: ${D.count||0}</p></div></div>
- <label class="sw">${t("Available to donate","রক্ত দিতে প্রস্তুত")}<input type="checkbox" id="avail" ${p.available&&!p.resume_on?"checked":""}></label>
- ${next>Date.now()?`<p class="sub">${t("Alerts resume","বার্তা আবার আসবে")}: ${new Date(next).toLocaleDateString(bn?"bn-BD":"en-GB")}. ${t("The blood centre decides eligibility.","যোগ্যতা রক্তকেন্দ্র ঠিক করবে।")}</p>`:""}</div>`}
+ const waiting=D.inc.filter(r=>r.my_response==="pending").length,live=D.own.filter(r=>r.active||r.confirm).length;
+ const tile=(k,n,l,hot)=>`<button type="button" class="tile ${hot?"hot":""}" data-a="go" data-id="${k}"><b>${n}</b><span>${l}</span></button>`;
+ let h=`<div class="box hero">`;
+ if(p){const last=p.last_donation?Date.parse(p.last_donation):0,next=last?last+120*864e5:0,wait=next>Date.now();
+  h+=head(p.abo+p.rh,p.display_name,esc(p.area||""))+
+  `<label class="sw">${t("Available to donate","রক্ত দিতে প্রস্তুত")}<input type="checkbox" id="avail" ${p.available&&!p.resume_on?"checked":""}></label>`+
+  (wait?`<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="120" aria-valuenow="${Math.floor((Date.now()-last)/864e5)}" aria-label="${t("Time since your last donation","শেষ রক্তদানের পর সময়")}"><i style="width:${Math.max(3,Math.min(100,(Date.now()-last)/(next-last)*100))}%"></i></div><p class="sub">${t("Alerts resume","বার্তা আবার আসবে")}: ${new Date(next).toLocaleDateString(bn?"bn-BD":"en-GB")}. ${t("The blood centre decides eligibility.","যোগ্যতা রক্তকেন্দ্র ঠিক করবে।")}</p>`:"")}
+ else h+=`<h3>${t("Become a donor","রক্তদাতা হোন")}</h3><p class="sub">${t("Create a donor profile to get nearby requests.","কাছের অনুরোধ পেতে দাতা প্রোফাইল তৈরি করুন।")}</p><a class="btn wide" href="donor.html">${t("Create donor profile","প্রোফাইল তৈরি করুন")}</a>`;
+ h+=`<div class="tiles">${tile("me",waiting,t("Waiting for you","আপনার অপেক্ষায়"),waiting)}${tile("mine",live,t("Active requests","চলমান অনুরোধ"))}${tile("past",D.count||0,t("Donations","রক্তদান"))}</div></div>`;
+ const link=(href,icon,l,cls="")=>`<a class="${cls}" href="${href}"><i aria-hidden="true">${icon}</i>${l}</a>`;
+ return h+`<nav class="quick" aria-label="${t("Shortcuts","শর্টকাট")}">${link("request.html?emergency=1","🚨",t("Emergency","জরুরি"),"sos")}${link("request.html","🩸",t("Request blood","রক্ত চাই"))}${link("search.html","🔍",t("Find donors","দাতা খুঁজুন"))}${p?link("card.html","🪪",t("Donor ID","দাতা আইডি")):link("donor.html","❤️",t("Donate","রক্তদান"))}</nav>`}
 
 function head(group,title,sub){return `<div class="head"><span class="grp">${esc(group)}</span><div><h3>${esc(title)}</h3><p class="sub">${sub}</p></div></div>`}
 function notes(x){return (x?.patient?`<p>${t("Patient","রোগী")}: ${esc(x.patient)}</p>`:"")+(x?.note?`<p>${esc(x.note)}</p>`:"")}
 const priority=x=>x&&x.priority!=="normal"?tag(x.priority,L(PR[x.priority])):"";
 
 function incoming(r){const id=r.request_id,x=D.extras[id],mine=D.track.find(v=>v.request_id===id&&v.mine),a=r.my_response;
- let h=`<article class="box ${a==="pending"?"wait":""}">`+head(r.abo+r.rh,r.hospital,`${esc(r.area)} · ${r.distance_km} km`)+
+ let h=`<article class="box ${a==="pending"?"wait":""} ${a==="declined"?"old":prio(x)}">`+head(r.abo+r.rh,r.hospital,`${esc(r.area)} · ${r.distance_km} km`)+
  `<div class="tags">${priority(x)}${a==="accepted"?tag("ok",t("You accepted","আপনি রাজি")):a==="declined"?tag("off",t("You declined","আপনি না বলেছেন")):""}</div>
- <p><b>${t("Needed by","প্রয়োজন")}:</b> ${when(r.needed_by)} · ${r.units} ${t("units","ব্যাগ")}</p>`+notes(x);
+ ${a==="declined"?"":due(r.needed_by)}<p class="sub">${r.units} ${t(+r.units===1?"unit":"units","ব্যাগ")}</p>`+notes(x);
  if(a==="pending")h+=`<p class="sub">${t("Accepting shares your name and phone with the requester.","রাজি হলে আপনার নাম ও ফোন অনুরোধকারী দেখবেন।")}</p><div class="row">${B("yes",id,t("I can donate","আমি দিতে পারব"))}${B("no",id,t("I can't","পারব না"),"alt")}</div>`;
  if(a==="accepted"){
   if(r.co?.my_role&&!r.co.closed)h+=`<p><b>${r.co.my_role==="backup"?t("You are a backup donor. Wait for a call before travelling.","আপনি বিকল্প দাতা। ফোন পাওয়ার পর রওনা দিন।"):t("You are a confirmed donor.","আপনি নিশ্চিত দাতা।")}</b></p>`;
-  if(mine){h+=mine.progress?`<p>${L(EV[mine.progress])}</p>`:"";h+=`<div class="row">${!mine.progress&&r.co?.my_role!=="backup"?B("on_way",id,t("I'm on my way","আমি আসছি")):""}${mine.progress!=="arrived"&&r.co?.my_role!=="backup"?B("arrived",id,t("I have arrived","আমি পৌঁছেছি"),mine.progress?"":"alt"):""}</div>`}}
+  if(mine){if(r.co?.my_role!=="backup")h+=steps([t("Accepted","রাজি"),t("On the way","পথে"),t("Arrived","পৌঁছেছেন")],mine.progress==="arrived"?3:mine.progress?2:1);h+=`<div class="row">${!mine.progress&&r.co?.my_role!=="backup"?B("on_way",id,t("I'm on my way","আমি আসছি")):""}${mine.progress!=="arrived"&&r.co?.my_role!=="backup"?B("arrived",id,t("I have arrived","আমি পৌঁছেছি"),mine.progress?"":"alt"):""}</div>`}}
  const trip=a==="accepted"&&D.trips.find(v=>v.request_id===id&&v.mine);
  if(trip)h+=`<div class="row">${B("share",id,t("Share my location once","আমার অবস্থান একবার পাঠান"),"alt")}${trip.d_lat?B("stop",id,t("Stop sharing","শেয়ার বন্ধ"),"alt"):""}</div>`;
  if(a!=="declined")h+=`<a class="btn line wide" target="_blank" rel="noopener" href="${r.map}">${t("Get directions","দিকনির্দেশনা")}</a>`;
  return h+more("i"+id,t("More options","আরও"),`<div class="row">${a==="accepted"?B("no",id,t("Withdraw","সরে যান"),"alt"):""}${B("report",id,t("Report","রিপোর্ট"),"alt")}</div>`)+`</article>`}
 
 function own(r){const x=D.extras[r.id],s=r.s,c=r.co;
- let h=`<article class="box ${r.confirm?"wait":""} ${r.active||r.confirm?"":"old"}">`+head(r.abo+r.rh,r.hospital,`${esc(r.area)} · ${r.units} ${t("units","ব্যাগ")}`)+
+ let h=`<article class="box ${r.confirm?"wait":""} ${r.active||r.confirm?prio(x):"old"}">`+head(r.abo+r.rh,r.hospital,`${esc(r.area)} · ${r.units} ${t("units","ব্যাগ")}`)+
  `<div class="tags">${tag(r.state==="accepted"||r.state==="fulfilled"?"ok":r.active?"urgent":"off",L(ST[r.state]))}${r.active?priority(x):""}</div>
- <p><b>${t("Needed by","প্রয়োজন")}:</b> ${when(r.needed_by)}</p>`;
- if(c)h+=`<div class="stats"><div><b>${c.contacted}</b>${t("Contacted","যোগাযোগ")}</div><div><b>${c.confirmed}/${c.units}</b>${t("Confirmed","নিশ্চিত")}</div><div><b>${c.backup}/${c.backups_wanted}</b>${t("Backup","বিকল্প")}</div></div>`+(!c.closed&&c.confirmed>=c.units?`<p>${c.backup>=c.backups_wanted?t("Donors and backups are ready. New alerts are paused.","দাতা ও বিকল্প দাতা প্রস্তুত। নতুন বার্তা বন্ধ।"):t("Enough donors confirmed. Still looking for backup donors.","যথেষ্ট দাতা নিশ্চিত। বিকল্প দাতা খোঁজা হচ্ছে।")}</p>`:"");
+ ${r.active?due(r.needed_by):`<p class="sub">${t("Needed by","প্রয়োজন")} ${when(r.needed_by)}</p>`}`;
+ if(r.active||r.confirm){const ac=s?.accepted||[],ppl=c?.people||[],went=ppl.filter(p=>p.progress);
+  h+=steps([t("Sent","পাঠানো"),t("Accepted","রাজি"),t("On the way","পথে"),t("Arrived","পৌঁছেছেন"),t("Received","পেয়েছেন")],ac.some(d=>d.donated)?5:went.some(p=>p.progress==="arrived")?4:went.length?3:ac.length?2:1)}
+ if(c)h+=`<div class="stats"><div><b>${c.contacted}</b>${t("Contacted","যোগাযোগ")}</div><div><b>${c.confirmed}/${c.units}</b>${t("Confirmed","নিশ্চিত")}</div><div><b>${c.backup}/${c.backups_wanted}</b>${t("Backup","বিকল্প")}</div></div>`+`<div class="bar" aria-hidden="true"><i style="width:${Math.min(100,c.confirmed/(c.units||1)*100)}%"></i></div>`+(!c.closed&&c.confirmed>=c.units?`<p>${c.backup>=c.backups_wanted?t("Donors and backups are ready. New alerts are paused.","দাতা ও বিকল্প দাতা প্রস্তুত। নতুন বার্তা বন্ধ।"):t("Enough donors confirmed. Still looking for backup donors.","যথেষ্ট দাতা নিশ্চিত। বিকল্প দাতা খোঁজা হচ্ছে।")}</p>`:"");
  const order=(c?.people||[]).map(p=>p.id),waiting=(c?.people||[]).filter(p=>p.role==="backup").map(p=>p.id);
  [...(s?.accepted||[])].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id)).forEach(d=>{const p=(c?.people||[]).find(p=>p.id===d.id);
   h+=`<div class="person"><b>${esc(d.name)}</b> · ${d.distance_km} km<p class="sub">${p?(p.role==="backup"?t("Backup","বিকল্প")+" "+(waiting.indexOf(d.id)+1):t("Confirmed","নিশ্চিত"))+(p.progress?" · "+L(EV[p.progress]):"")+" · ":""}${t("Past donations","আগের রক্তদান")}: ${d.count}</p><div class="row"><a class="btn" href="tel:${esc(d.phone)}">${t("Call","কল")} ${esc(d.phone)}</a>${d.donated||d.waiting?"":B("done",r.id,t("Blood received","রক্ত পেয়েছি"),"alt",`data-d="${esc(d.id)}"`)}</div>${d.donated?`<p>${t("Donation received ✓","রক্ত পাওয়া গেছে ✓")}</p>`:d.waiting?`<p>${t("Waiting for the donor to confirm.","দাতার নিশ্চিতকরণের অপেক্ষায়।")}</p>`:""}</div>`});
@@ -94,10 +106,9 @@ async function details(el){const id=el.dataset.load;el.removeAttribute("data-loa
   (d?.accepted||[]).map(p=>B("fail",id,t("Did not work out with ","যোগাযোগ ব্যর্থ: ")+esc(p.name),"alt wide",`data-d="${esc(p.id)}"`)).join("")}
 
 function settings(){const R=D.roles,acts={report:[["dismiss","Dismiss"],["block_requester","Block requester"]],donor:[["verify","Verify"],["block","Block"]],org:[["approve","Approve"],["block","Block"]],blocked:[["unblock","Unblock"]]};
- let h=`<button type="button" class="nsw" role="switch" aria-checked="${pushOn}" data-a="push"><span>${t("Notifications","নোটিফিকেশন")}</span><span class="sw-track" aria-hidden="true"></span></button><p class="sub" role="status">${t("Status on this phone","এই ফোনে অবস্থা")}: <b>${pushOn?t("On","চালু"):t("Off","বন্ধ")}</b>${pushErr?"<br>"+esc(pushErr):""}</p>`+
-  (R.org?`<p><b>${esc(R.org.name)}</b>: ${R.org.approved?t("Verified organisation","যাচাইকৃত প্রতিষ্ঠান"):t("Waiting for approval","অনুমোদনের অপেক্ষায়")}</p>`:`<button type="button" class="alt wide" data-a="apply">${t("Register a hospital or blood bank","হাসপাতাল বা ব্লাড ব্যাংক নিবন্ধন")}</button>`);
+ let h=(R.org?`<p><b>${esc(R.org.name)}</b>: ${R.org.approved?t("Verified organisation","যাচাইকৃত প্রতিষ্ঠান"):t("Waiting for approval","অনুমোদনের অপেক্ষায়")}</p>`:`<button type="button" class="alt wide" data-a="apply">${t("Register a hospital or blood bank","হাসপাতাল বা ব্লাড ব্যাংক নিবন্ধন")}</button>`);
  if(R.admin)h+=`<h2>Admin</h2>`+(D.admin.map(x=>`<div class="person"><b>${esc(x.kind)}</b>: ${esc(x.label)}<div class="row">${(acts[x.kind]||[]).map(a=>B("adm",x.id,a[1],"alt",`data-d="${a[0]}"`)).join("")}</div></div>`).join("")||"<p>Nothing to review.</p>");
- return more("settings",t("Notifications and more","নোটিফিকেশন ও অন্যান্য"),h)}
+ return more("settings",R.admin?t("Organisation and admin","প্রতিষ্ঠান ও অ্যাডমিন"):t("For hospitals and blood banks","হাসপাতাল ও ব্লাড ব্যাংকের জন্য"),h)}
 
 function draw(){if(!D)return;
  const rank=r=>r.my_response==="pending"?0:r.my_response==="accepted"?1:2;
@@ -108,19 +119,20 @@ function draw(){if(!D)return;
  const seg=[["mine",t("My requests","আমার অনুরোধ"),live.length],["me",t("For me","আমার জন্য"),waiting],["past",t("History","ইতিহাস"),0]];
  let body;
  if(tab==="mine")body=live.map(own).join("")||empty(t("You have no active requests.","কোনো চলমান অনুরোধ নেই।"),"request.html",t("Request blood","রক্ত চাই"));
- else if(tab==="me")body=forMe.map(incoming).join("")||empty(t("No one needs your help right now.","এখন কোনো অনুরোধ নেই।"));
- else{body=(D.hist.length?`<h2>${t("Your donations","আপনার রক্তদান")} (${D.hist.length})</h2>`+D.hist.map((x,i)=>`<div class="box"><h3>${esc(x.hospital)}</h3><p class="sub">${new Date(x.created_at).toLocaleDateString(bn?"bn-BD":"en-GB")}</p>${D.profile?B("cert",i,t("Download certificate","সার্টিফিকেট ডাউনলোড"),"alt wide"):""}</div>`).join(""):"")+
-   (past.length?`<h2>${t("Past requests","আগের অনুরোধ")}</h2>`+past.map(own).join(""):"")||empty(t("Nothing here yet.","এখনও কিছু নেই।"));}
+ else if(tab==="me")body=forMe.map(incoming).join("")||empty(t("No one needs your help right now.","এখন কোনো অনুরোধ নেই।"),null,null,"🤝");
+ else{body=(D.hist.length?`<h2>${t("Your donations","আপনার রক্তদান")} (${D.hist.length})</h2>`+D.hist.map((x,i)=>`<div class="box given"><h3>${esc(x.hospital)}</h3><p class="sub">${new Date(x.created_at).toLocaleDateString(bn?"bn-BD":"en-GB")}</p>${D.profile?B("cert",i,t("Download certificate","সার্টিফিকেট ডাউনলোড"),"alt wide"):""}</div>`).join(""):"")+
+   (past.length?`<h2>${t("Past requests","আগের অনুরোধ")}</h2>`+past.map(own).join(""):"")||empty(t("Nothing here yet.","এখনও কিছু নেই।"),null,null,"🕘");}
  if(D.more&&tab!=="me")body+=`<button type="button" class="alt wide" data-a="older">${t("Load older requests","আরও পুরোনো অনুরোধ")}</button>`;
  const asks=D.claims.map(c=>`<div class="box wait"><h3>${esc(c.hospital)}</h3><p>${t("The requester says you gave blood. Is that right?","অনুরোধকারী জানিয়েছেন আপনি রক্ত দিয়েছেন। ঠিক কি?")}</p><div class="row">${B("gave",c.request_id,t("Yes, I donated","হ্যাঁ, দিয়েছি"))}${B("notgave",c.request_id,t("No","না"),"alt")}</div></div>`).join("");
+ const fresh=`<div class="fresh"><span>${t("Updated","হালনাগাদ")} ${new Date(loaded).toLocaleTimeString(bn?"bn-BD":"en-BD",{hour:"numeric",minute:"2-digit"})}</span><button type="button" class="alt" data-a="reload">↻ ${t("Refresh","রিফ্রেশ")}</button></div>`;
  root.innerHTML=top()+asks+(toConfirm&&tab!=="mine"?`<button type="button" class="wide" data-a="tab" data-id="mine" style="margin:0 0 8px">${t("Confirm a donation you received","পাওয়া রক্তদান নিশ্চিত করুন")}</button>`:"")+
-  `<div class="seg" role="tablist">${seg.map(([k,l,n])=>`<button type="button" role="tab" aria-selected="${k===tab}" data-a="tab" data-id="${k}">${l}${n?`<i>${n}</i>`:""}</button>`).join("")}</div>${body}${settings()}<button type="button" class="alt wide" data-a="reload">${t("Refresh","রিফ্রেশ")}</button>`;
+  `<div class="seg" role="tablist">${seg.map(([k,l,n])=>`<button type="button" role="tab" aria-selected="${k===tab}" data-a="tab" data-id="${k}">${l}${n?`<i>${n}</i>`:""}</button>`).join("")}</div>${fresh}${body}${settings()}`;dirty=false;
  root.querySelectorAll("details[open] [data-load]").forEach(details)}
 
 async function render(force){const n=++seq,uid=user?.id;
  if(!uid){D=null;tab="";size=PAGE;open.clear();root.innerHTML=empty(t("Sign in to see your requests and alerts.","অনুরোধ দেখতে লগইন করুন।"),"account.html",t("Sign in","লগইন"));return}
  if(!D)root.innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
- try{const [data]=await Promise.all([fetchAll(uid),checkPush()]);if(n!==seq)return;D=data;
+ try{const data=await fetchAll(uid);if(n!==seq)return;D=data;loaded=Date.now();
   // Don't wipe a form while the person is typing in it
   if(!force&&root.contains(document.activeElement)&&document.activeElement.matches("input:not([type=checkbox]),select"))return;
   draw();focusAsked()}catch(x){if(n!==seq)return;say(x.message);if(!D)root.innerHTML=`<div class="box empty">${t("Could not load. Check your connection.","লোড হয়নি। ইন্টারনেট দেখুন।")}<button type="button" class="wide" data-a="reload">${t("Try again","আবার চেষ্টা")}</button></div>`}}
@@ -134,11 +146,9 @@ root.addEventListener("change",async e=>{if(e.target.id!=="avail")return;const o
  if(error){e.target.checked=!on;return say(error.message)}D.profile.available=on;if(on)D.profile.resume_on=null;say(t("Saved.","সংরক্ষিত।"))});
 root.addEventListener("click",async e=>{const el=e.target.closest("[data-a]");if(!el)return;const {a,id,d}=el.dataset;
  if(a==="tab"){tab=id;return draw()}
+ if(a==="go"){tab=id;draw();return root.querySelector(".seg")?.scrollIntoView({behavior:"smooth",block:"start"})}
  if(a==="older"){size+=PAGE;el.disabled=true;return render(true)}
  if(a==="reload")return render(true);
- if(a==="push"){el.disabled=true;const want=!pushOn,flip=on=>{el.setAttribute("aria-checked",on);el.classList.remove("squash");el.offsetWidth;el.classList.add("squash")};
-  flip(want);const shown=new Promise(r=>setTimeout(r,450));try{await togglePush()}catch(x){pushErr=x.message;say(x.message)}await checkPush();await shown;
-  if(pushOn!==want){flip(pushOn);await new Promise(r=>setTimeout(r,400))}return draw()}
  if(a==="cert")return certificate(D.profile.display_name,D.hist[id]);
  let q,msg;
  if(a==="stop")q=()=>db.rpc("share_location",{rid:id,p_lat:null,p_lng:null});
@@ -162,6 +172,11 @@ root.addEventListener("click",async e=>{const el=e.target.closest("[data-a]");if
  const {data,error}=await q();if(error){el.disabled=false;return say(error.message)}
  if(a==="more")msg=data+t(" more donors notified in the app."," জন দাতাকে জানানো হয়েছে।");
  if(msg)say(msg);document.activeElement?.blur();render(true)});
+
+// Keep the countdowns current, and reload when the person comes back to the page
+root.addEventListener("input",e=>{if(e.target.closest(".in"))dirty=true});
+setInterval(()=>root.querySelectorAll("[data-due]").forEach(b=>{b.textContent=left(b.dataset.due);b.parentElement.classList.toggle("hot",soon(b.dataset.due))}),3e4);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&D&&!dirty&&Date.now()-loaded>6e4)render()});
 
 // app.js calls load() on new notifications and language change
 load=()=>render();

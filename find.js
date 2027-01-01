@@ -25,7 +25,7 @@ const send=f.querySelector("button:not([type=button]):not(.fs button[type])")||s
 let step=0,seq=0;
 function review(){const hosp=E.hospital.value==="other"?E.other.value:E.hospital.value;
  sum.textContent=`${E.group.value} · ${E.component.selectedOptions[0].text} · ${E.units.value} ${T("unit(s)","ব্যাগ")} · ${E.backups.value} ${T("backup donor(s)","জন বিকল্প দাতা")} · ${hosp}, ${E.place.selectedOptions[0].text} · ${E.when.value?new Date(E.when.value).toLocaleString(bn?"bn-BD":"en-BD"):T("time not set","সময় দিন")}`}
-async function nearby(){if(!db)return;const mine=++seq;if(!(await db.auth.getSession()).data.session){count.hidden=true;return}const p=P[E.place.value],g=E.group.value,at=window.pin||[p[2],p[3]],km=+(f.querySelector("select:not([name])")?.value||15);
+async function nearby(){if(!db)return;const mine=++seq;if(!(await db.auth.getSession()).data.session){count.hidden=true;return}const p=P[E.place.value],g=E.group.value,at=window.pin||[p[2],p[3]],km=+(document.getElementById("xr")?.value||15);
  const {data,error}=await db.rpc("donor_count",{p_abo:g.slice(0,-1),p_rh:g.slice(-1),p_component:E.component.value,p_lat:at[0],p_lng:at[1],p_km:km});
  if(mine!==seq)return;count.hidden=!!error||data===null;const n=data===0?T("No","কোনো"):data===1?T("Fewer than 5","৫ জনের কম"):data+"+";
  count.textContent=data===0?T("No matching donor found nearby. Also contact the hospital blood bank.","কাছাকাছি দাতা নেই। ব্লাড ব্যাংকেও যোগাযোগ করুন।"):`${n} ${T("matching donors nearby","উপযুক্ত দাতা কাছাকাছি")}`;}
@@ -49,8 +49,8 @@ if(db){const rpc=db.rpc.bind(db);db.rpc=(n,a)=>{const q=rpc(n,a);return n!=="cre
 document.getElementById("lang")?.addEventListener("click",()=>setTimeout(()=>{if(step===2){review();nearby()}}));
 // Emergency mode: one tap fills in the urgent choices
 const sos=tx("button","🚨 Emergency: I need blood now","🚨 জরুরি: এখনই রক্ত দরকার",{type:"button",className:"sos"}),on=el("p",{className:"note",hidden:true});
-on.append(tx("span","Emergency mode is on: Critical, needed within 2 hours, 3 backup donors. Choose the blood group and hospital, then send. In danger, call ","জরুরি মোড চালু: অতি জরুরি, ২ ঘণ্টার মধ্যে, ৩ জন বিকল্প দাতা। রক্তের গ্রুপ ও হাসপাতাল বেছে পাঠান। বিপদে কল করুন "),el("a",{href:"tel:999",textContent:"999"}));
+on.append(tx("span","Emergency mode is on: Critical, needed within 2 hours, 3 backup donors, 15 km search. Choose the blood group and hospital, then send. In danger, call ","জরুরি মোড চালু: অতি জরুরি, ২ ঘণ্টার মধ্যে, ৩ জন বিকল্প দাতা, ১৫ কিমি খোঁজ। রক্তের গ্রুপ ও হাসপাতাল বেছে পাঠান। বিপদে কল করুন "),el("a",{href:"tel:999",textContent:"999"}));
 document.head.append(el("style",{textContent:`.sos{width:100%;min-height:54px;font-size:17px;font-weight:800;background:#b3001b;color:#fff;border:0;border-radius:14px;margin:0 0 8px}`}));
-function emergency(){const x=document.getElementById("xp");if(x)x.value="critical";E.when.value=local(new Date(Date.now()+2*36e5));E.backups.value="3";if(!E.group.querySelector('option[value=""]')){const o=new Option(T("Choose blood group","রক্তের গ্রুপ বাছুন"),"");E.group.prepend(o);E.group.required=true}E.group.value="";on.hidden=false;sos.hidden=true;show(0);changed();E.group.focus()}
+function emergency(){const x=document.getElementById("xp");if(x)x.value="critical";E.when.value=local(new Date(Date.now()+2*36e5));E.backups.value="3";const km=document.getElementById("xr");if(km){km.value="15";km.onchange?.()}if(!E.group.querySelector('option[value=""]')){const o=new Option(T("Choose blood group","রক্তের গ্রুপ বাছুন"),"");E.group.prepend(o);E.group.required=true}E.group.value="";on.hidden=false;sos.hidden=true;show(0);changed();E.group.focus()}
 sos.onclick=emergency;f.before(sos,on);
 show(0);if(new URLSearchParams(location.search).get("emergency"))emergency()})();

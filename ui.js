@@ -4,8 +4,9 @@ let timer,map,marks=[],box;
 function close(){clearInterval(timer);map?.remove();map=null;box?.remove();box=null;pill()}
 function pill(){document.getElementById("pill")?.remove();if(!localStorage.radar||box)return;
  const b=document.createElement("button");b.id="pill";b.textContent=T("● Live donor search","● দাতা খোঁজা চলছে");b.onclick=()=>radar(localStorage.radar);document.body.append(b)}
-function ring(m,lat,lng,km){const p=[];for(let i=0;i<=72;i++){const a=i*Math.PI/36;p.push([lng+km*Math.cos(a)/(111.32*Math.cos(lat*Math.PI/180)),lat+km*Math.sin(a)/110.57])}
- m.on("load",()=>{m.addSource("ring",{type:"geojson",data:{type:"Feature",geometry:{type:"Polygon",coordinates:[p]}}});
+function circle(lat,lng,km){const p=[];for(let i=0;i<=72;i++){const a=i*Math.PI/36;p.push([lng+km*Math.cos(a)/(111.32*Math.cos(lat*Math.PI/180)),lat+km*Math.sin(a)/110.57])}
+ return{type:"Feature",geometry:{type:"Polygon",coordinates:[p]}}}
+function ring(m,lat,lng,km){m.on("load",()=>{m.addSource("ring",{type:"geojson",data:circle(lat,lng,km())});
  m.addLayer({id:"ring-fill",type:"fill",source:"ring",paint:{"fill-color":"#C81932","fill-opacity":.1}});m.addLayer({id:"ring-line",type:"line",source:"ring",paint:{"line-color":"#C81932","line-width":2}});})}
 // Donors in the same area share one point, so fan their pins out by screen distance: they stay apart at any zoom
 function spread(donors){const seen={};return donors.map(d=>{const k=(+d.lat).toFixed(4)+","+(+d.lng).toFixed(4),i=seen[k]=(seen[k]??-1)+1;
@@ -23,8 +24,8 @@ let lib;
 function loadMap(){return window.maplibregl?Promise.resolve():lib||=new Promise((ok,no)=>{const add=(t,p,done)=>{const e=Object.assign(document.createElement(t),p);e.onload=done;e.onerror=()=>{lib=null;no()};document.head.append(e)},u="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl";
  add("link",{rel:"stylesheet",href:u+".css"});add("script",{src:u+".js"},()=>add("script",{src:"map3d.js?v=4"},ok))})}
 async function radar(id){close();localStorage.radar=id;document.getElementById("pill")?.remove();
- box=document.createElement("div");box.id="radar";box.innerHTML=`<div class="rmap"><div id="rmap"></div></div><div class="sheet"><h2 id="rt">${T("Searching for donors…","রক্তদাতা খোঁজা হচ্ছে…")}</h2><p id="rs"></p><div class="rn" id="rn"></div><div id="rf"></div><div id="rl"></div><button type="button" id="rc">${T("Cancel request","অনুরোধ বাতিল করুন")}</button> <button type="button" class="alt" id="rx">${T("Close (search continues)","বন্ধ করুন (খোঁজা চলবে)")}</button></div>`;
- document.body.append(box);box.querySelector("#rx").onclick=close;chosen=null;let framed=false;
+ box=document.createElement("div");box.id="radar";box.innerHTML=`<div class="rmap"><div id="rmap"></div></div><div class="sheet"><h2 id="rt">${T("Searching for donors…","রক্তদাতা খোঁজা হচ্ছে…")}</h2><p id="rs"></p><div class="rn" id="rn"></div><div id="rd"></div><div id="rf"></div><div id="rl"></div><button type="button" id="rc">${T("Cancel request","অনুরোধ বাতিল করুন")}</button> <button type="button" class="alt" id="rx">${T("Close (search continues)","বন্ধ করুন (খোঁজা চলবে)")}</button></div>`;
+ document.body.append(box);box.querySelector("#rx").onclick=close;chosen=null;let shownKm=0,radius=15;
  const tap=e=>{const c=e.target.closest(".rd");if(c&&!e.target.closest("a"))show(+c.dataset.n,true)};box.querySelector("#rl").onclick=tap;box.querySelector("#rl").onkeydown=e=>{if(e.key==="Enter")tap(e)};
  const rc=box.querySelector("#rc");let armed;
  rc.onclick=async()=>{if(!armed){armed=true;rc.textContent=T("Tap again to cancel","বাতিল করতে আবার চাপুন");setTimeout(()=>{armed=false;rc.textContent=T("Cancel request","অনুরোধ বাতিল করুন")},4000);return}
@@ -35,7 +36,8 @@ async function radar(id){close();localStorage.radar=id;document.getElementById("
   if(error){box.querySelector("#rs").textContent=error.message;return}
   if(!r){localStorage.removeItem("radar");return close()}
   if(!centred){await loadMap().catch(()=>{});if(!box)return}
-  if(!centred&&window.maplibregl){centred=true;try{map=new maplibregl.Map({container:"rmap",style:"https://tiles.openfreemap.org/styles/liberty",center:[r.lng,r.lat],zoom:14});new maplibregl.Marker({color:"#C62828"}).setLngLat([r.lng,r.lat]).addTo(map);ring(map,r.lat,r.lng,r.radius||15)}catch{}}
+  if(!centred&&window.maplibregl){centred=true;try{map=new maplibregl.Map({container:"rmap",style:"https://tiles.openfreemap.org/styles/liberty",center:[r.lng,r.lat],zoom:14});new maplibregl.Marker({color:"#C62828"}).setLngLat([r.lng,r.lat]).addTo(map);ring(map,r.lat,r.lng,()=>radius)}catch{}}
+  radius=r.radius||15;
   spots=spread(r.donors||[]);marks.forEach(m=>m.remove());marks=map?spots.map(pin):[];
   const yes=spots.filter(d=>d.accepted),waiting=spots.length-yes.length;
   box.querySelector("#rs").textContent=r.hospital;
@@ -47,8 +49,10 @@ async function radar(id){close();localStorage.radar=id;document.getElementById("
   const list=box.querySelector("#rl");if(list.dataset.html!==html){list.dataset.html=html;list.innerHTML=html}
   map&&box.querySelectorAll(".dot").forEach((e,i)=>e.classList.toggle("on",spots[i]?.n===chosen));
   if(yes.length){const got=yes.filter(d=>d.role==="confirmed").length;box.querySelector("#rt").textContent=got>=r.units?T("Donors found","রক্তদাতা পাওয়া গেছে"):T(`${got} of ${r.units} bags covered`,`${r.units} ব্যাগের ${got}টি নিশ্চিত`)}
-  // once the panel has its final height, frame the hospital together with every donor
-  if(map&&!framed){framed=true;map.resize();const b=new maplibregl.LngLatBounds([r.lng,r.lat],[r.lng,r.lat]);spots.forEach(d=>b.extend(d.at));map.fitBounds(b,{padding:56,maxZoom:14.5,animate:false})}
+  distance(r,id,tick);
+  // frame the whole search circle, and again whenever the distance changes
+  if(map&&shownKm!==radius){shownKm=radius;map.getSource("ring")?.setData(circle(r.lat,r.lng,radius));map.resize();
+   const b=new maplibregl.LngLatBounds();circle(r.lat,r.lng,radius).geometry.coordinates[0].forEach(p=>b.extend(p));spots.forEach(d=>b.extend(d.at));map.fitBounds(b,{padding:24,animate:false})}
   box.classList.toggle("done",!r.active||spots.length>0);
   if(!r.active){clearInterval(timer);localStorage.removeItem("radar");rc.remove();box.querySelector("#rt").textContent=T("Search ended","খোঁজা শেষ")}};
  tick();timer=setInterval(tick,5000)}
@@ -61,6 +65,11 @@ async function faster(r,id){const at=box.querySelector("#rf");if(!at)return;
  const km=b=>{const p=b.lat!=null?[b.lat,b.lng]:P.find(x=>x[0]===b.area)?.slice(2,4);return p?111*Math.hypot(p[0]-r.lat,(p[1]-r.lng)*.92):999};
  const near=(data||[]).filter(b=>b.phone).sort((a,b)=>km(a)-km(b)).slice(0,3),list=at.querySelector(".fs-banks");
  if(near.length&&list)list.innerHTML=`<b>${T("Call a nearby blood bank now","কাছের ব্লাড ব্যাংকে এখনই কল করুন")}</b>`+near.map(b=>`<a class="fs-bank" href="tel:${esc(b.phone.replace(/[^+\d]/g,""))}"><span>${esc(b.name)}<small>${esc(b.area)}${km(b)<999?` · ${km(b).toFixed(1)} ${T("km","কিমি")}`:""}</small></span><i>${T("Call","কল")}</i></a>`).join("")}
+// "Searching within X km": the same number as the circle on the map
+function distance(r,id,again){const at=box.querySelector("#rd");if(!at)return;if(!r.active)return at.replaceChildren();
+ const key=r.radius+(bn?"b":"e");if(at.dataset.k===key)return;at.dataset.k=key;
+ at.innerHTML=`<p><b>${T(`Searching within ${+r.radius} km of the hospital`,`হাসপাতালের ${+r.radius} কিমির মধ্যে খোঁজা হচ্ছে`)}</b></p><div class="kms">${[3,5,10,15].map(k=>`<button type="button" class="${k===r.radius?"":"alt"}" aria-pressed="${k===r.radius}" data-km="${k}">${k} ${T("km","কিমি")}</button>`).join("")}</div>`;
+ at.querySelectorAll("[data-km]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await db.rpc("set_request_radius",{rid:id,km:+b.dataset.km});if(error){b.disabled=false;return say(error.message)}again()})}
 window.openRadar=radar;
 if(typeof db!=="undefined"&&db){const rpc=db.rpc.bind(db);db.rpc=(n,a)=>{const q=rpc(n,a);return n==="create_request"||n==="org_post"?q.then(r=>{if(!r.error&&typeof r.data==="string")radar(r.data);return r}):q};pill()}
 function gaps(){const home=document.querySelector("#donor")||(document.querySelector(".steps")?.closest("main"));if(!home)return;

@@ -28,3 +28,4 @@ body:has(#radar) #ll-b{display:none}
 .fast{margin:10px 0;padding:14px;border:1.5px solid var(--line);border-radius:16px}.fast h3{margin:0 0 8px}.fast button,.fast .btn{display:block;width:100%;box-sizing:border-box;text-align:center;margin:6px 0}
 .fs-banks b{display:block;margin:10px 0 4px}.fs-bank{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;text-decoration:none;color:inherit;border-bottom:1px solid var(--line)}
 .fs-bank small{display:block;opacity:.7}.fs-bank i{font-style:normal;font-weight:800;color:#fff;background:#168653;border-radius:99px;padding:6px 16px}
+.kms{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.kms button{width:100%;margin:0;padding:8px 0;min-height:44px}

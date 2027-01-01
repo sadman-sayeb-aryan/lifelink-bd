@@ -14,6 +14,12 @@ function nextPage(){try{const n=JSON.parse(store.get("ll_return"));return n&&Dat
 const ERRORS=[[/invalid login credentials/i,"Wrong email or password.","ইমেইল বা পাসওয়ার্ড ভুল।"],[/email not confirmed/i,"Confirm your email first. Check your inbox.","আগে ইমেইল নিশ্চিত করুন। ইনবক্স দেখুন।"],[/already registered|already exists/i,"This email already has an account. Sign in instead.","এই ইমেইলে অ্যাকাউন্ট আছে। লগইন করুন।"],[/rate limit|too many|security purposes/i,"Too many tries. Wait a few minutes and try again.","অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে করুন।"],[/password should|weak password|at least/i,"Choose a stronger password.","আরও শক্ত পাসওয়ার্ড দিন।"],[/not authorized|error sending/i,"We couldn't send the email. Please contact support.","ইমেইল পাঠানো যায়নি। সহায়তায় যোগাযোগ করুন।"],[/fetch|network/i,"No connection. Check your internet and try again.","ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"]];
 const plain=m=>{const e=ERRORS.find(x=>x[0].test(m));return e?t(e[1],e[2]):m};
 const TYPOS={"gmial.com":"gmail.com","gamil.com":"gmail.com","gmai.com":"gmail.com","gmail.con":"gmail.com","gmail.co":"gmail.com","yaho.com":"yahoo.com","yahooo.com":"yahoo.com","hotmial.com":"hotmail.com","outlok.com":"outlook.com"};
+// 5 wrong passwords pause sign-in for that email on this device for 15 minutes
+const tries={all(){try{return JSON.parse(localStorage.ll_tries||"{}")}catch{return{}}},
+ save(a){try{localStorage.ll_tries=JSON.stringify(a)}catch{}},
+ check(e){const left=(this.all()[e]?.until||0)-Date.now();if(left>0){const m=Math.ceil(left/6e4);throw new Error(t(`Sign-in for this email is paused after 5 wrong passwords. Try again in ${m} min, or reset your password.`,`৫ বার ভুল পাসওয়ার্ডের কারণে এই ইমেইলে লগইন বন্ধ আছে। ${m} মিনিট পরে চেষ্টা করুন বা পাসওয়ার্ড রিসেট করুন।`))}},
+ fail(e){const a=this.all(),x=a[e]||{n:0};x.n++;if(x.n>=5){x.n=0;x.until=Date.now()+15*6e4}a[e]=x;this.save(a)},
+ clear(e){const a=this.all();delete a[e];this.save(a)}};
 const get=async q=>{const {data,error}=await q;if(error)throw error;return data};
 const password=(label,auto)=>`<label>${label}<input name="pw" type="password" minlength="8" autocomplete="${auto}" required></label><label class="show"><input type="checkbox" data-show>${t("Show password","পাসওয়ার্ড দেখুন")}</label>`;
 
@@ -103,7 +109,9 @@ root.addEventListener("input",e=>{const m=root.querySelector("[data-meter]");if(
 
 root.addEventListener("submit",async e=>{e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),b=f.querySelector("button:not([type=button])");
  if(f.dataset.f==="auth")return run(b,async()=>{const up=view==="up",c={email:v.email,password:v.pw};store.set("ll_email",v.email);
-  const data=await get(up?db.auth.signUp({...c,options:{emailRedirectTo:back}}):db.auth.signInWithPassword(c));
+  const who=v.email.trim().toLowerCase();if(!up)tries.check(who);
+  let data;try{data=await get(up?db.auth.signUp({...c,options:{emailRedirectTo:back}}):db.auth.signInWithPassword(c))}catch(x){if(!up&&/invalid login credentials/i.test(x.message)){tries.fail(who);tries.check(who)}throw x}
+  if(!up)tries.clear(who);
   if(up&&!data.session){if(data.user?.identities?.length===0)throw new Error("User already registered");showSent("signup",v.email)}});
  if(f.dataset.f==="forgot")return run(b,async()=>{store.set("ll_email",v.email);await send("reset",v.email);showSent("reset",v.email)});
  b.disabled=true;

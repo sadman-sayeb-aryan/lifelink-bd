@@ -25,7 +25,7 @@ function sync(){$("#xmap")?.remove();const f=document.fullscreenElement||$(".map
 document.addEventListener("fullscreenchange",sync);document.addEventListener("click",e=>{if(e.target.closest?.('[class*="maplibregl-ctrl-"]'))setTimeout(sync,100)});
 // search radius
 const req=$("#fReq");
-if(req&&typeof db!=="undefined"&&db){const l=make("label","",B("Search radius","খোঁজার দূরত্ব")),s=make("select");
+if(req&&typeof db!=="undefined"&&db){const l=make("label","",B("Search radius","খোঁজার দূরত্ব")),s=make("select");s.id="xr";
  for(let k=1;k<=15;k++)s.add(new Option(k+" "+B("km","কিমি"),k));s.value=15;l.append(s);req.querySelector("button:not([type=button])")?.before(l);
  const me=async()=>(await db.auth.getSession()).data.session?.user.id;
  me().then(async id=>{if(!id)return;const {data}=await db.from("profiles").select("search_radius").eq("user_id",id).maybeSingle();if(data?.search_radius)s.value=data.search_radius});

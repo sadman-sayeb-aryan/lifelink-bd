@@ -12,7 +12,7 @@
 .h-hero .h-tag{display:inline-flex;align-items:center;gap:8px;margin:0 0 16px;padding:7px 15px;border-radius:99px;background:var(--card);box-shadow:0 4px 16px #6e0d2014;color:var(--mute);font-size:13px;font-weight:700}
 .h-tag:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--crimson);animation:ping 1.8s infinite}
 .h-hero h1{font-size:clamp(40px,6vw,70px);line-height:1.04;letter-spacing:-.035em;margin:0 0 12px;color:var(--deep)}
-.h-hero h3{margin:0;font-size:clamp(20px,2.4vw,26px);color:var(--crimson)}
+.h-hero .h-sub{margin:0;font-weight:700;font-size:clamp(20px,2.4vw,26px);color:var(--crimson)}
 .h-lead{max-width:48ch;color:var(--mute);font-size:17px;margin:12px 0 24px}
 .h-acts{display:flex;flex-wrap:wrap;gap:12px;margin:0}
 .h .h-acts .btn{min-height:54px;padding:14px 30px;border-radius:14px}
@@ -123,7 +123,7 @@ header.w>a[href="search.html"]:before{content:""!important;display:block}
 
 /* dark */
 [data-theme=dark] .h-hero h1,[data-theme=dark] .h #who{color:#ffd3d8}
-[data-theme=dark] .h-hero h3,[data-theme=dark] .h-kick{color:#ff8593}
+[data-theme=dark] .h-hero .h-sub,[data-theme=dark] .h-kick{color:#ff8593}
 [data-theme=dark] .h-art .ppl{fill:#f3d7da}
 [data-theme=dark] .ic,[data-theme=dark] .h-compat .groups button,[data-theme=dark] .h-cards header b{color:#ff8593!important}
 [data-theme=dark] .h-compat .groups button.give{color:#fff!important}

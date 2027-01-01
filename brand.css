@@ -15,7 +15,7 @@ details{background:var(--card);border:1px solid var(--line);padding:14px 18px;ma
 #list>p,#notes>p,#sr>p{background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--mute)}
 footer.w{max-width:none;background:var(--card);border-top:4px solid var(--red);padding-inline:max(20px,calc((100% - 1180px)/2))}footer a{color:var(--red);font-weight:600}
 .tabs a[aria-current]{background:var(--soft);color:var(--red)}
-.h{--navy:#8F1025}.h-hero h3{color:#ffd0d5}.h-tag{color:#ffd0d5}.h .h-hero .btn{background:#fff;color:var(--deep);border-color:#fff}.h .h-hero .ghost{background:transparent;color:#fff}
+.h{--navy:#8F1025}.h-hero .h-sub{color:#ffd0d5}.h-tag{color:#ffd0d5}.h .h-hero .btn{background:#fff;color:var(--deep);border-color:#fff}.h .h-hero .ghost{background:transparent;color:#fff}
 .h-compat{background:var(--deep)}.h .h-join{background:var(--red)}.h-soft{background:var(--soft)}
 /* focused sign-in */
 [data-page=account] .banner{display:none}[data-page=account] main{min-height:65vh;display:grid;align-content:center}[data-page=account] main form{box-shadow:none}
@@ -31,7 +31,7 @@ body.dash main{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;m
 /* warm, light theme */
 :root{--red:#C3142D;--accent:#E8475C;--deep:#6E0D20;--soft:#FDE8EA;--bg:#FFF9F7;--ink:#2A1217;--mute:#6f585d;--line:#F1DEDF}
 header.w{border-top:0}.banner,.h .h-hero{background:var(--soft);color:var(--ink);border:0;border-radius:0 0 36px 36px}
-.banner h1,.h-hero h1{color:var(--deep)}.banner p,.h-tag{color:var(--mute)}.h-hero h3{color:var(--red)}
+.banner h1,.h-hero h1{color:var(--deep)}.banner p,.h-tag{color:var(--mute)}.h-hero .h-sub{color:var(--red)}
 .h .h-hero .btn{background:var(--red);color:#fff;border-color:var(--red)}.h .h-hero .ghost{background:var(--card);color:var(--red)}
 .h-art>circle:first-child{fill:#c3142d14}.h-art g{fill:#8d1a2e}
 .h-compat{background:var(--card);color:var(--ink);border:1px solid var(--line)}.h .h-compat .groups button{color:var(--red);border-color:var(--line);background:var(--bg)}.h .h-compat .groups button.give{background:var(--red);color:#fff}
@@ -48,7 +48,7 @@ header.w{border-top:0}.banner,.h .h-hero{background:var(--soft);color:var(--ink)
 /* light and dark mode */
 :root[data-theme=light]{color-scheme:light;--tint:#FDE8EA;--green:#168653}
 :root[data-theme=dark]{color-scheme:dark;--tint:#38181f;--card:#22181b;--ink:#fbf3f4;--mute:#c9b8bb;--bg:#140e10;--line:#432e34;--soft:#38181f;--red:#d9243f;--deep:#ffd3d8;--accent:#ff6b7d}
-[data-theme=dark] header b,[data-theme=dark] footer a,[data-theme=dark] header nav a[aria-current],[data-theme=dark] .tabs a[aria-current],[data-theme=dark] .h-hero h3,[data-theme=dark] .side-nav a[aria-current]{color:#ff8593!important}
+[data-theme=dark] header b,[data-theme=dark] footer a,[data-theme=dark] header nav a[aria-current],[data-theme=dark] .tabs a[aria-current],[data-theme=dark] .h-hero .h-sub,[data-theme=dark] .side-nav a[aria-current]{color:#ff8593!important}
 [data-theme=dark] .h-art g{fill:#f3d7da}
 /* bright white buttons */
 button,.btn{color:#fff;font-weight:700}

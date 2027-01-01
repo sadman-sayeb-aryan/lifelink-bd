@@ -118,8 +118,8 @@
 footer.w{margin-top:0}
 
 /* header search shows the icon only */
-header.w>a[href="search.html"]{font-size:0!important}
-header.w>a[href="search.html"]:before{content:""!important;display:block}
+header.w>a[href="request.html"]{font-size:0!important}
+header.w>a[href="request.html"]:before{content:""!important;display:block}
 
 /* dark */
 [data-theme=dark] .h-hero h1,[data-theme=dark] .h #who{color:#ffd3d8}

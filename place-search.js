@@ -35,47 +35,6 @@ const ALIAS={"Dhaka Medical College Hospital":"dmc dmch ঢাকা মেড�
 const COMMON=["Dhaka Medical College Hospital","Bangabandhu Sheikh Mujib Medical University","BIRDEM General Hospital","Square Hospital","Evercare Hospital Dhaka","Sir Salimullah Medical College Mitford Hospital"];
 const clean=s=>String(s).toLowerCase().replace(/[().,'’-]+/g," ");
 const same=s=>clean(s).split(/\s+/).filter(w=>w&&!["hospital","ltd","limited","the","and","of"].includes(w)).sort().join(" ");
-// Find donors: measure from a hospital (default) or from an area
-const sf=document.getElementById("sf");
-if(sf)(()=>{const $=i=>document.getElementById(i),areaBox=$("sa").closest("label"),onlyBox=$("so").closest("label"),kmLabel=$("sk").closest("label").querySelector("span");
- let byHospital=true,chosen=null,pins={},osm=[],me=null,job=null;
- db?.from("hospital_pins").select("*").then(({data})=>pins=Object.fromEntries((data||[]).map(x=>[x.name,[x.lat,x.lng]])));
- const btn=fn=>mk("button",{type:"button",onclick:fn}),hb=btn(()=>mode(true)),ab=btn(()=>mode(false));
- const pickRow=mk("div",{className:"sf-from"},hb,ab),input=mk("input",{type:"text",id:"sfh",readOnly:true}),title=mk("span"),hosp=mk("label",{className:"sf-hosp",htmlFor:"sfh"},title,input);
- input.setAttribute("aria-haspopup","dialog");areaBox.before(pickRow,hosp);
- const field=mk("input",{type:"search",autocomplete:"off"}),list=mk("div",{className:"ps-list"}),back=mk("button",{type:"button",className:"alt"}),note=mk("p",{className:"ps-note"}),dialog=mk("dialog",{className:"psd"},mk("header",{},back,field),note,list);
- note.setAttribute("role","status");document.body.append(dialog);
- document.head.append(mk("style",{textContent:`.sf-from{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}.sf-from button{width:100%;margin:0}.sf-hosp{grid-column:1/-1}.sf-hosp[hidden]{display:none}#sfh{min-height:56px;font-size:17px;cursor:pointer;text-overflow:ellipsis}`}));
- function words(){hb.textContent=T("🏥 From a hospital","🏥 হাসপাতাল থেকে");ab.textContent=T("📍 From an area","📍 এলাকা থেকে");title.textContent=T("Hospital","হাসপাতাল");
-  input.placeholder=T("🔍 Tap to choose a hospital","🔍 হাসপাতাল বাছতে চাপুন");field.placeholder=T("Hospital name or area","হাসপাতাল বা এলাকার নাম");field.setAttribute("aria-label",field.placeholder);back.textContent=T("Back","পিছনে");
-  kmLabel.textContent=byHospital?T("Distance from the hospital (km)","হাসপাতাল থেকে দূরত্ব (কিমি)"):T("Maximum distance (km)","সর্বোচ্চ দূরত্ব (কিমি)");kmLabel.removeAttribute("data-bn");delete kmLabel.dataset.en}
- function mode(h){byHospital=h;hosp.hidden=!h;areaBox.style.display=onlyBox.style.display=h?"none":"";
-  [[hb,h],[ab,!h]].forEach(([b,on])=>{b.className=on?"":"alt";b.setAttribute("aria-pressed",on)});$("sr").replaceChildren();words()}
- function all(){const known=new Map(H.map(h=>[same(h[0]),{name:h[0],area:h[1],known:true,text:clean(h[0]+" "+h[1]+" "+(ALIAS[h[0]]||"")),at:pins[h[0]]}])),extra=[];
-  for(const o of osm){const name=o.names[0];if(!name||!inside(o.lat,o.lng))continue;const k=o.names.map(same).find(n=>known.has(n));
-   if(k){known.get(k).at||=[o.lat,o.lng];continue}
-   const a=P[nearestArea(o.lat,o.lng)][0];extra.push({name,area:a,at:[o.lat,o.lng],text:clean(o.names.join(" ")+" "+a)})}
-  return[...known.values(),...extra]}
- const away=i=>me&&i.at?metres(me[0],me[1],...i.at):null;
- function row(icon,label,small,extra,fn){const text=mk("span",{textContent:label},mk("small",{textContent:small}));const b=mk("button",{type:"button",onclick:fn},mk("i",{textContent:icon}),text);if(extra)b.append(mk("em",{textContent:extra}));return b}
- function draw(){const words_=clean(field.value).split(/\s+/).filter(Boolean),every=all(),out=[];
-  if(!me&&!words_.length)out.push(row("📍",T("Show hospitals near me","কাছের হাসপাতাল দেখুন"),T("Uses your phone’s location","ফোনের অবস্থান ব্যবহার করে"),"",near));
-  const found=every.filter(i=>words_.every(w=>i.text.includes(w))).sort((a,b)=>(away(a)??1e9)-(away(b)??1e9)||(b.known?1:0)-(a.known?1:0)||a.name.localeCompare(b.name)).slice(0,words_.length?40:80);
-  for(const i of found){const d=away(i);out.push(row("+",i.name,i.area,d==null?"":(d/1000).toFixed(1)+" km",()=>pick(i)))}
-  if(!found.length)out.push(mk("p",{className:"ps-note",textContent:T("No hospital found. Try another spelling, or search from an area.","কোনো হাসপাতাল পাওয়া যায়নি। অন্য বানানে খুঁজুন বা এলাকা থেকে খুঁজুন।")}));
-  list.replaceChildren(...out)}
- async function near(){note.textContent=T("Finding you…","অবস্থান খোঁজা হচ্ছে…");try{const at=await locate();if(!inside(...at))return note.textContent=T("You appear to be outside the service area.","আপনি সেবা এলাকার বাইরে আছেন।");me=at;note.textContent="";draw();list.scrollTop=0}catch{note.textContent=T("Could not get your location. Type the hospital name instead.","অবস্থান পাওয়া যায়নি। হাসপাতালের নাম লিখুন।")}}
- const load=()=>job||=hospitalLocation.all().then(x=>{osm=x;if(!x.length)job=null;if(dialog.open)draw()});
- function open(){if(dialog.open)return;field.value="";note.textContent="";draw();dialog.showModal();list.scrollTop=0;field.focus();load()}
- // exact pin or map position when known, otherwise the middle of the hospital's area
- function pick(i){input.value=i.name;dialog.close();$("sr").replaceChildren();
-  chosen=(async()=>{const at=pins[i.name]||i.at||await hospitalLocation(i.name),p=at?null:P.find(x=>x[0]===i.area)||P[0];
-   return{name:i.name,lat:at?at[0]:p[2],lng:at?at[1]:p[3],area:i.area,exact:!!at}})()}
- input.onclick=open;input.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}};back.onclick=()=>dialog.close();field.oninput=()=>{draw();list.scrollTop=0};
- field.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();if(field.value.trim())[...list.querySelectorAll("button")][0]?.click()}};
- document.getElementById("lang")?.addEventListener("click",()=>setTimeout(words));
- window.fromHospital={on:()=>byHospital,get:()=>chosen,open};mode(true)})();
-
 const f=document.getElementById("fReq");if(!f||!f.elements.hospital)return;
 const E=f.elements,sel=E.hospital,other=E.other,area=E.place,otherBox=document.getElementById("otherBox"),mapBox=document.getElementById("map").parentNode;
 let osm=[],me=null,items=[],cursor=-1,chosen="";

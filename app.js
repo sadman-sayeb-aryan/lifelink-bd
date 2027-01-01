@@ -43,9 +43,10 @@ const oe=new URLSearchParams(location.hash.slice(1)||location.search).get("error
 addEventListener("pageshow",()=>{if($("#google"))$("#google").disabled=false});
 form("#fPhone",async f=>{await run(db.from("contacts").upsert({user_id:user.id,phone:f.phone}));hasPhone=true;say(t("Number saved.","নম্বর সংরক্ষিত।"))});
 
-form("#fReq",async f=>{const p=P[f.place],g=group(f.group),other=f.hospital==="other",hospital=other?f.other.trim():f.hospital,at=window.pin||[p[2],p[3]];
+form("#fReq",async f=>{const p=P[f.place],g=group(f.group),other=f.hospital==="other",hospital=other?f.other.trim():f.hospital,near=window.searchAt?.(),at=near||window.pin||[p[2],p[3]];
  if(other&&!window.pinned)return say(t("Tap the map to mark the hospital.","ম্যাপে হাসপাতাল চিহ্নিত করুন।"));
  const rid=await run(db.rpc(window.orgRpc||"create_request",{p_abo:g.abo,p_rh:g.rh,p_component:f.component,p_units:+f.units,p_hospital:hospital,p_area:p[0],p_district:p[1],p_lat:at[0],p_lng:at[1],p_needed_by:new Date(f.when).toISOString()}));
+ if(near&&typeof rid==="string")await run(db.rpc("set_area_search",{rid,p_lat:window.pinned?window.pin[0]:null,p_lng:window.pinned?window.pin[1]:null}));
  if(f.backups!=null&&f.backups!=="2"&&typeof rid==="string")await run(db.rpc("set_backups",{rid,n:+f.backups}));
  say(t("Request saved. Check My activity for responses.","অনুরোধ সংরক্ষিত হয়েছে।"));load()});
 

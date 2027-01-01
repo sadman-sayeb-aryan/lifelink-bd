@@ -36,7 +36,7 @@
 #act .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 #act .tiles .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;padding:8px 4px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:12px;line-height:1.25;font-weight:600}
 #act .tile b{font-size:24px;line-height:1.1}#act .tile.hot{border-color:var(--red);background:var(--red);color:#fff}
-#act .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
+#act .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
 #act .quick a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:76px;padding:8px 4px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;text-align:center;font-size:12px;font-weight:700;line-height:1.25}
 #act .quick i{font-style:normal;font-size:22px;line-height:1}#act .quick a.sos{border-color:var(--red);color:var(--red)}
 #act .box.p-urgent{border-left:5px solid #d98200}#act .box.p-critical{border-left:5px solid var(--red)}
@@ -55,4 +55,4 @@
 #act .empty i{display:block;font-style:normal;font-size:36px;margin-bottom:6px}
 #act .box.given{border-left:5px solid #168653}
 #act .seg{scroll-margin-top:8px}
-@media(max-width:360px){#act .quick{grid-template-columns:repeat(2,1fr)}}
+

@@ -68,7 +68,7 @@ async function faster(r,id){const at=box.querySelector("#rf");if(!at)return;
 // "Searching within X km": the same number as the circle on the map
 function distance(r,id,again){const at=box.querySelector("#rd");if(!at)return;if(!r.active)return at.replaceChildren();
  const key=r.radius+(bn?"b":"e");if(at.dataset.k===key)return;at.dataset.k=key;
- at.innerHTML=`<p><b>${T(`Searching within ${+r.radius} km of the hospital`,`হাসপাতালের ${+r.radius} কিমির মধ্যে খোঁজা হচ্ছে`)}</b></p><div class="kms">${[3,5,10,15].map(k=>`<button type="button" class="${k===r.radius?"":"alt"}" aria-pressed="${k===r.radius}" data-km="${k}">${k} ${T("km","কিমি")}</button>`).join("")}</div>`;
+ at.innerHTML=`<p><b>${(r.from_area?T(`Searching within ${+r.radius} km of the chosen area`,`বেছে নেওয়া এলাকার ${+r.radius} কিমির মধ্যে খোঁজা হচ্ছে`):T(`Searching within ${+r.radius} km of the hospital`,`হাসপাতালের ${+r.radius} কিমির মধ্যে খোঁজা হচ্ছে`))}</b></p><div class="kms">${[3,5,10,15].map(k=>`<button type="button" class="${k===r.radius?"":"alt"}" aria-pressed="${k===r.radius}" data-km="${k}">${k} ${T("km","কিমি")}</button>`).join("")}</div>`;
  at.querySelectorAll("[data-km]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {error}=await db.rpc("set_request_radius",{rid:id,km:+b.dataset.km});if(error){b.disabled=false;return say(error.message)}again()})}
 window.openRadar=radar;
 if(typeof db!=="undefined"&&db){const rpc=db.rpc.bind(db);db.rpc=(n,a)=>{const q=rpc(n,a);return n==="create_request"||n==="org_post"?q.then(r=>{if(!r.error&&typeof r.data==="string")radar(r.data);return r}):q};pill()}

@@ -61,7 +61,7 @@ function top(){const p=D.profile;
  else h+=`<h3>${t("Become a donor","রক্তদাতা হোন")}</h3><p class="sub">${t("Create a donor profile to get nearby requests.","কাছের অনুরোধ পেতে দাতা প্রোফাইল তৈরি করুন।")}</p><a class="btn wide" href="donor.html">${t("Create donor profile","প্রোফাইল তৈরি করুন")}</a>`;
  h+=`<div class="tiles">${tile("me",waiting,t("Waiting for you","আপনার অপেক্ষায়"),waiting)}${tile("mine",live,t("Active requests","চলমান অনুরোধ"))}${tile("past",D.count||0,t("Donations","রক্তদান"))}</div></div>`;
  const link=(href,icon,l,cls="")=>`<a class="${cls}" href="${href}"><i aria-hidden="true">${icon}</i>${l}</a>`;
- return h+`<nav class="quick" aria-label="${t("Shortcuts","শর্টকাট")}">${link("request.html?emergency=1","🚨",t("Emergency","জরুরি"),"sos")}${link("request.html","🩸",t("Request blood","রক্ত চাই"))}${link("search.html","🔍",t("Find donors","দাতা খুঁজুন"))}${p?link("card.html","🪪",t("Donor ID","দাতা আইডি")):link("donor.html","❤️",t("Donate","রক্তদান"))}</nav>`}
+ return h+`<nav class="quick" aria-label="${t("Shortcuts","শর্টকাট")}">${link("request.html?emergency=1","🚨",t("Emergency","জরুরি"),"sos")}${link("request.html","🩸",t("Request blood","রক্ত চাই"))}${p?link("card.html","🪪",t("Donor ID","দাতা আইডি")):link("donor.html","❤️",t("Donate","রক্তদান"))}</nav>`}
 
 function head(group,title,sub){return `<div class="head"><span class="grp">${esc(group)}</span><div><h3>${esc(title)}</h3><p class="sub">${sub}</p></div></div>`}
 function notes(x){return (x?.patient?`<p>${t("Patient","রোগী")}: ${esc(x.patient)}</p>`:"")+(x?.note?`<p>${esc(x.note)}</p>`:"")}

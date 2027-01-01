@@ -1,4 +1,4 @@
-// Cloudflare Turnstile on sign-in, sign-up, email links and blood requests.
+// Cloudflare Turnstile on sign-in, sign-up, and email links.
 // Paste the SITE key below (public). Empty = CAPTCHA off.
 const TURNSTILE_SITE_KEY="0x4AAAAAAHJGtsBnuiB_ALDN";
 (()=>{
@@ -36,9 +36,6 @@ window.guard=db=>{if(!db||!TURNSTILE_SITE_KEY)return;
   a[n]=async c=>{const captchaToken=await token();return captchaToken?f({...c,options:{...c.options,captchaToken}}):fail(NO)}}
  const reset=a.resetPasswordForEmail.bind(a);
  a.resetPasswordForEmail=async(email,o)=>{const captchaToken=await token();return captchaToken?reset(email,{...o,captchaToken}):fail(NO)};
- const rpc=db.rpc.bind(db);
- db.rpc=(n,args)=>n!=="create_request"&&n!=="org_post"?rpc(n,args):(async()=>{const t=await token();if(!t)return fail(NO);
-  const {data,error}=await rpc("pass_captcha",{token:t});if(error||!data)return fail(error?.message||NO);return rpc(n,args)})();
 };
 if(typeof db!=="undefined")guard(db);
 })();

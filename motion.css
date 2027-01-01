@@ -41,7 +41,7 @@ html nav.tabs.has-glide a[href].on{color:#fff!important}
 @media(prefers-reduced-motion:reduce){.has-glide>.glide,.sw-track:after,:is(#act,#fDonor) .sw input:after{animation:none!important;transition:none!important}}
 
 /* Profile notification switch */
-#acc button.nsw{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;margin:0;padding:4px 0;background:none;color:var(--ink);border:0;box-shadow:none;opacity:1}
+#acc button.nsw{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;margin:0;min-height:52px;padding:0;background:none;color:var(--ink);border:0;box-shadow:none;opacity:1;font-size:16px;font-weight:600;line-height:1.4}
 /* Ringing bell: once when a page opens, and every few seconds while something is unread */
 #bell svg{transform-origin:50% 12%}
 #bell.ring svg{animation:bell-ring 1s ease-in-out}
@@ -61,3 +61,4 @@ html.sk.sk-out::before,html.sk.sk-out::after{animation:sk-gone .3s ease forwards
 @keyframes sk-gone{to{opacity:0}}
 @keyframes sk-shine{from{background-position:100% 0}to{background-position:-50% 0}}
 @media(prefers-reduced-motion:reduce){html.sk::before,html.sk::after{display:none}}
+#acc .box.notify{padding:6px 16px}

@@ -21,7 +21,7 @@ function picker(){const d=document.createElement("div");d.className="pf-box";
  d.querySelector("input").onchange=e=>upload(e.target.files[0]);return d}
 const member=document.querySelector(".member"),donor=document.querySelector("#fDonor");
 if(member){member.prepend(picker());
- member.insertAdjacentHTML("beforeend",`<p class="pf-links">${[["activity","My activity","আমার কার্যক্রম"],["notifications","Notifications","নোটিফিকেশন"],["donor","Donor profile","দাতা প্রোফাইল"],["contact","Help and support","সহায়তা"],["privacy","Privacy","গোপনীয়তা"]].map(([p,e,b])=>`<a class="btn line" href="${p}.html" data-bn="${b}">${e}</a>`).join("")}</p>`);
+ member.insertAdjacentHTML("beforeend",`<p class="pf-links">${[["activity","My activity","আমার কার্যক্রম"],["donor","Donor profile","দাতা প্রোফাইল"],["contact","Help and support","সহায়তা"],["privacy","Privacy","গোপনীয়তা"]].map(([p,e,b])=>`<a class="btn line" href="${p}.html" data-bn="${b}">${e}</a>`).join("")}</p>`);
  const out=document.querySelector("#out");if(out){label(out,"Log out","লগআউট");member.append(out)}}
 if(donor)donor.prepend(picker());
 document.addEventListener("submit",e=>{if(e.target.id==="fDonor"&&uid&&!has){e.preventDefault();e.stopImmediatePropagation();say(T("Add a profile photo first.","আগে প্রোফাইল ছবি দিন।"))}},true);

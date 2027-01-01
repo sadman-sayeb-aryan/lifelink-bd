@@ -1,3 +1,5 @@
+// never show the site inside someone else's frame (clickjacking)
+if(window.top!==window.self){document.documentElement.style.display="none";try{window.top.location=window.location.href}catch{}}
 (()=>{const root=document.documentElement;let saved;try{saved=localStorage.theme}catch{}
 const set=m=>{root.dataset.theme=m;document.querySelector('meta[name="theme-color"]')?.setAttribute("content",m==="dark"?"#160f11":"#FDE8EA");
  const b=document.getElementById("theme");if(b){const d=m==="dark";b.setAttribute("aria-label",d?"Switch to light mode":"Switch to dark mode");

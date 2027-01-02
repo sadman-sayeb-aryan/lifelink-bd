@@ -1,0 +1,14 @@
+.nc{display:grid;gap:12px}.nc h2{margin:0;font-size:18px}.nc [hidden]{display:none}
+.nbox{background:var(--card,#fff);border:1px solid var(--line,#e5e1dc);border-radius:18px;padding:16px}
+.nrow{display:flex;justify-content:space-between;align-items:center;gap:12px}.nrow b{font-size:17px}.nbox p{margin:6px 0 0}
+.nc .nsw2{flex:none;width:60px;height:34px;min-height:34px;margin:0;padding:3px;border-radius:99px;border:0;background:#8887;display:flex;justify-content:flex-start;box-shadow:none}
+.nc .nsw2 i{width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0005;transition:transform .2s}.nc .nsw2[aria-checked=true]{background:#168653}.nc .nsw2[aria-checked=true] i{transform:translateX(26px)}
+.nchecks{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}.nchecks li{display:flex;gap:10px;align-items:flex-start}.nchecks li>span:first-child{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;background:#168653}.nchecks li.no>span:first-child{background:#B3001B}.nchecks a{font-weight:700}
+.nhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}.nhead button,.nfilter button,.nbox>button{width:auto;margin:0;min-height:40px}.nbox>button{margin-top:12px}
+.nfilter{display:flex;gap:8px}
+#nlist{display:grid;gap:8px}#nlist h3{margin:8px 0 0;font-size:13px;opacity:.7}
+.nc .nitem{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;margin:0;padding:12px;border-radius:16px;border:1px solid var(--line,#e5e1dc);background:var(--card,#fff);color:inherit;font-weight:500;box-shadow:none}
+.nitem .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:#C6282818}.nitem b{display:block}.nitem small{display:block;opacity:.75}
+.nitem time{font-size:12px;opacity:.7;white-space:nowrap;align-self:start}.nc .nitem.new{border-color:#C62828;border-left-width:5px;background:#C6282810}
+.nwarn{display:block;margin:10px 0;padding:12px 14px;border-radius:14px;border:1px solid #B3001B66;border-left:6px solid #B3001B;background:#B3001B10;color:inherit;font-weight:700;text-decoration:none}
+#nstat{display:grid;gap:12px}

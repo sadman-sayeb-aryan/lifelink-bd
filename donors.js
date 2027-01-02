@@ -6,7 +6,7 @@ async function call(n,a){const {data,error}=await db.rpc(n,a);if(error){say(E[er
 const btn=(a,id,en,b,cls="")=>`<button type="button" class="${cls}" data-a="${a}" data-id="${id}">${T(en,b)}</button>`;
 const drop=g=>`<span class="drop">${esc(g)}</span>`;
 function phone(s){return s.phone?`<a class="num" href="tel:${esc(s.phone)}">${esc(s.phone)}</a>${s.last?`<small>${T("Last donation","সর্বশেষ রক্তদান")}: ${esc(s.last)}</small>`:""}`:`<span class="num hide" aria-label="${T("Number hidden","নম্বর গোপন")}">+880 1••• ••••••</span>`}
-const S={pending:["Waiting for the donor","দাতার উত্তরের অপেক্ষা"],accepted:["Accepted. You can call now.","রাজি হয়েছেন। কল করুন।"],declined:["The donor can’t help this time","দাতা এবার পারছেন না"],expired:["Number access ended after 7 days","৭ দিন পর নম্বর দেখা বন্ধ"]};
+const S={pending:["Waiting for the donor","দাতার উত্তরের অপেক্ষা"],accepted:["Accepted. You can call now.","রাজি হয়েছেন। কল করুন।"],declined:["The donor can’t help this time","দাতা এবার পারছেন না"],expired:["Number hidden (after 7 days or a donation)","নম্বর গোপন (৭ দিন পর বা রক্তদানের পর)"]};
 function draw(){
  if(!signed){box.innerHTML=`<p class="empty">${T("Sign in to see the donor list.","দাতা তালিকা দেখতে লগইন করুন।")} <a href="account.html">${T("Sign in","লগইন")}</a></p>`;$g("mine").innerHTML="";return}
  if(!me)return;

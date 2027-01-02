@@ -9,7 +9,7 @@ document.head.append(el("style",{textContent:`#fReq{display:block}#fReq>*{margin
 .defs{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#C6282814;border-radius:14px;padding:10px 14px;font-size:14px;font-weight:600}.defs button{width:auto;margin:0;flex:none}
 .more{display:grid;gap:12px;margin-top:10px}.more[hidden]{display:none}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{width:auto;margin:0}
 #fReq .send{width:100%;min-height:58px;font-size:18px;font-weight:800;background:#B3001B;color:#fff;border-radius:14px}#fReq .again{width:100%;margin:8px 0 0}.again[hidden]{display:none}
-.sos{width:100%;min-height:54px;font-size:17px;font-weight:800;background:#b3001b;color:#fff;border:0;border-radius:14px;margin:0 0 8px}.note{border:1px solid #C6282855;border-left:6px solid #C62828;border-radius:12px;padding:12px}`}));
+.stp{display:grid;gap:12px}.stp[hidden]{display:none}.stp>*{margin:0}.steps{display:grid;grid-template-columns:1fr 1fr;gap:8px}.steps button{width:auto;margin:0;min-height:44px;padding:6px;font-size:14px}#fReq #map{height:230px!important}.main+aside,#fReq~aside{display:none}.picked{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid #C6282855;border-radius:14px;padding:10px 14px}.picked button{width:auto;margin:0;flex:none}.sos{width:100%;min-height:46px;font-size:15px;font-weight:800;background:#b3001b;color:#fff;border:0;border-radius:14px;margin:0 0 8px}.note{border:1px solid #C6282855;border-left:6px solid #C62828;border-radius:12px;padding:12px}`}));
 const box=n=>E[n].closest("label"),mapWrap=document.getElementById("map").parentNode,submit=f.querySelector("button:not([type=button])"),submitWrap=submit.parentNode;
 
 // 1. blood group: eight big buttons; nothing is chosen for the person
@@ -17,11 +17,11 @@ E.group.prepend(new Option("",""));E.group.value="";E.group.required=true;
 const grid=el("div",{className:"bg"}),groupBox=el("div");grid.setAttribute("role","group");
 for(const g of G){const b=el("button",{type:"button",textContent:g});b.onclick=()=>{E.group.value=g;changed()};grid.append(b)}
 const gsel=box("group");gsel.style.cssText="position:absolute;opacity:0;pointer-events:none;height:1px;overflow:hidden";
-groupBox.append(tx("span","1. Blood group needed","১. যে রক্তের গ্রুপ দরকার",{className:"qh"}),grid,gsel);
+groupBox.append(tx("span","Blood group needed","যে রক্তের গ্রুপ দরকার",{className:"qh"}),grid,gsel);
 const paintGroup=()=>[...grid.children].forEach(b=>b.setAttribute("aria-pressed",b.textContent===E.group.value));
 
 // 2. hospital and map, with matching donors around it
-const hospHead=tx("span","2. Hospital","২. হাসপাতাল",{className:"qh"});
+const hospHead=tx("span","Hospital","হাসপাতাল",{className:"qh"});
 const dnote=el("p",{className:"dnote"}),dkm=el("div",{className:"dkm"});dnote.setAttribute("role","status");
 for(const k of[3,5,10,15]){const b=el("button",{type:"button",textContent:k+" km"});b.dataset.km=k;b.onclick=()=>{const x=document.getElementById("xr");if(x){x.value=k;x.onchange?.()}km=k;changed();donors(true)};dkm.append(b)}
 let km=15;const paintKm=()=>{const x=document.getElementById("xr");if(x)km=+x.value;[...dkm.children].forEach(b=>{b.className=+b.dataset.km===km?"":"alt";b.setAttribute("aria-pressed",+b.dataset.km===km)})};
@@ -29,7 +29,7 @@ mapWrap.append(dnote,dkm);
 
 // 3. phone
 const phone=el("input",{name:"myphone",type:"tel",inputMode:"tel",autocomplete:"tel",maxLength:17,placeholder:"01XXXXXXXXX",required:true}),phoneBox=el("label");
-phoneBox.append(tx("span","3. Your mobile number","৩. আপনার মোবাইল নম্বর",{className:"qh"}),phone);
+phoneBox.append(tx("span","Your mobile number","আপনার মোবাইল নম্বর",{className:"qh"}),phone);
 const clean=v=>String(v||"").replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d)).replace(/[\s-]/g,"").replace(/^\+?88(?=01)/,"");
 let savedPhone="";
 window.savePhone=async()=>{const p=clean(phone.value);if(!/^01[3-9]\d{8}$/.test(p))throw new Error(T("Enter a mobile number like 01712345678.","01712345678-এর মতো মোবাইল নম্বর দিন।"));
@@ -43,16 +43,32 @@ const openMore=on=>{more.hidden=!on;toggle.setAttribute("aria-expanded",on)};tog
 defs.append(defText,toggle);extra.append(defs,more);
 const chips=el("div",{className:"chips"});
 for(const[en,b,h]of[["Now","এখনই",.5],["In 3 hours","৩ ঘণ্টায়",3],["In 12 hours","১২ ঘণ্টায়",12],["Tomorrow","আগামীকাল",24]]){const c=tx("button",en,b,{type:"button",className:"alt"});c.onclick=()=>{E.when.value=local(new Date(Date.now()+h*36e5));changed()};chips.append(c)}
-const top=[box("hospital"),box("other")];
+const top=[box("hospital"),box("other")];const hl=top[0].firstChild;if(hl?.nodeType===3){const t=el("span",{className:"qh",textContent:T("Hospital","হাসপাতাল")});t.dataset.en="Hospital";t.dataset.bn="হাসপাতাল";hl.replaceWith(t)}
 const tail=[...f.children].filter(c=>c!==submitWrap&&c!==mapWrap&&!top.includes(c)&&c!==gsel&&c!==box("component")&&c!==box("units")&&c!==box("backups")&&c!==box("place")&&c!==box("when"));
 more.append(box("component"),box("units"),box("backups"),chips,box("when"),box("place"),...tail);
 const ok=el("input",{type:"checkbox",required:true,name:"checked"}),okl=el("label",{className:"check"});okl.append(ok,tx("span"," I confirmed the blood group with the hospital"," হাসপাতাল থেকে রক্তের গ্রুপ নিশ্চিত করেছি"));
 submit.className="send";submit.textContent=T("Find blood now","এখনই রক্ত খুঁজুন");submit.dataset.en="Find blood now";submit.dataset.bn="এখনই রক্ত খুঁজুন";
 const again=tx("button","↻ Use my last request again","↻ আগের অনুরোধটি আবার ব্যবহার করুন",{type:"button",className:"alt again",hidden:true});
-submitWrap.append(tx("p","Your number is shown only to donors who accept.","শুধু রাজি হওয়া দাতারাই আপনার নম্বর দেখবেন।",{className:"sub"}),again);
-f.append(groupBox,hospHead,...top,mapWrap,phoneBox,extra,okl,submitWrap);
-// a problem in a hidden field opens the section that holds it
-f.addEventListener("invalid",e=>{if(more.contains(e.target))openMore(true)},true);
+submitWrap.append(tx("p","Your number is shown only to donors who accept.","শুধু রাজি হওয়া দাতারাই আপনার নম্বর দেখবেন।",{className:"sub"}));
+// two short steps: what is needed and where, then who to call and send
+const one=el("div",{className:"stp"}),two=el("div",{className:"stp",hidden:true}),bar=el("div",{className:"steps"}),picked=el("div",{className:"picked"}),pickedText=el("b"),change=tx("button","Change","বদলান",{type:"button",className:"alt"});
+const tabs=[tx("button","1. Blood and hospital","১. রক্ত ও হাসপাতাল",{type:"button"}),tx("button","2. Confirm and send","২. নিশ্চিত করে পাঠান",{type:"button"})];bar.append(...tabs);
+const next=tx("button","Continue","পরবর্তী",{type:"button",className:"send"});
+let step=1;
+function missing(){if(!E.group.value)return T("Choose the blood group.","রক্তের গ্রুপ বাছুন।");if(!E.hospital.value||(E.hospital.value==="other"&&!E.other.value.trim()))return T("Choose the hospital.","হাসপাতাল বাছুন।");return ""}
+function go(n,quiet){if(n===2){const m=missing();if(m){if(!quiet)say(m);n=1}}
+ step=n;one.hidden=n!==1;two.hidden=n!==2;tabs.forEach((b,i)=>{b.className=i===n-1?"":"alt";b.setAttribute("aria-current",i===n-1?"step":"false")});
+ pickedText.textContent=`${E.group.value} · ${E.hospital.value==="other"?E.other.value:E.hospital.value}`;
+ if(n===1)setTimeout(()=>window.fmap?.resize())}
+const move=n=>{go(n);bar.scrollIntoView({behavior:"smooth",block:"start"})};
+tabs[0].onclick=change.onclick=()=>move(1);tabs[1].onclick=next.onclick=()=>move(2);
+picked.append(pickedText,change);
+one.append(again,groupBox,...top,mapWrap,next);
+two.append(picked,phoneBox,extra,okl,submitWrap);
+f.append(bar,one,two);go(1,true);
+f.addEventListener("keydown",e=>{if(e.key==="Enter"&&step===1&&e.target.tagName==="INPUT"&&e.target.id!=="psq"){e.preventDefault();move(2)}});
+// a problem in a hidden field opens the step and section that holds it
+f.addEventListener("invalid",e=>{if(two.contains(e.target)&&missing())return;go(one.contains(e.target)?1:2,true);if(more.contains(e.target))openMore(true)},true);
 
 function summary(){const prio=document.getElementById("xp");
  defText.textContent=`${E.component.selectedOptions[0].text} · ${E.units.value} ${T("bag(s)","ব্যাগ")} · ${E.backups.value} ${T("backup donor(s)","জন বিকল্প")} · ${E.when.value?new Date(E.when.value).toLocaleString(bn?"bn-BD":"en-BD",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):T("choose a time","সময় দিন")}${prio?` · ${prio.selectedOptions[0].text}`:""}`}
@@ -101,12 +117,12 @@ if(db){const rpc=db.rpc.bind(db);db.rpc=(n,a)=>{const q=rpc(n,a);return n!=="cre
   const r=last.data;if(!r)return;again.hidden=false;
   again.onclick=()=>{const known=[...E.hospital.options].some(o=>o.value===r.hospital&&o.value!=="other"),place=Math.max(0,P.findIndex(p=>p[0]===r.area));
    fill({group:r.abo+r.rh,component:r.component,units:r.units,backups:String(r.backups??2),hospital:known?r.hospital:"other",other:known?"":r.hospital,place,when:soon()});
-   const q=document.getElementById("psq");if(q){q.value=r.hospital;q.setCustomValidity("")}ok.checked=false;changed();say(known?T("Filled from your last request. Check it, then send.","আগের অনুরোধ থেকে পূরণ হয়েছে। দেখে পাঠান।"):T("Filled from your last request. Mark the hospital on the map.","আগের অনুরোধ থেকে পূরণ হয়েছে। ম্যাপে হাসপাতাল চিহ্নিত করুন।"));grid.scrollIntoView({behavior:"smooth",block:"center"})}})}
+   const q=document.getElementById("psq");if(q){q.value=r.hospital;q.setCustomValidity("")}ok.checked=false;changed();go(2,true);say(known?T("Filled from your last request. Check it, then send.","আগের অনুরোধ থেকে পূরণ হয়েছে। দেখে পাঠান।"):T("Filled from your last request. Mark the hospital on the map.","আগের অনুরোধ থেকে পূরণ হয়েছে। ম্যাপে হাসপাতাল চিহ্নিত করুন।"));bar.scrollIntoView({behavior:"smooth",block:"start"})}})}
 document.getElementById("lang")?.addEventListener("click",()=>setTimeout(()=>{summary();later()}));
 // Emergency mode: one tap fills in the urgent choices
 const sos=tx("button","🚨 Emergency: I need blood now","🚨 জরুরি: এখনই রক্ত দরকার",{type:"button",className:"sos"}),on=el("p",{className:"note",hidden:true});
 on.append(tx("span","Emergency mode is on: Critical, needed within 2 hours, 3 backup donors, 15 km search. Choose the blood group and hospital, then send. In danger, call ","জরুরি মোড চালু: অতি জরুরি, ২ ঘণ্টার মধ্যে, ৩ জন বিকল্প দাতা, ১৫ কিমি খোঁজ। রক্তের গ্রুপ ও হাসপাতাল বেছে পাঠান। বিপদে কল করুন "),el("a",{href:"tel:999",textContent:"999"}));
-function emergency(){const x=document.getElementById("xp");if(x)x.value="critical";E.when.value=local(new Date(Date.now()+2*36e5));E.backups.value="3";const r=document.getElementById("xr");if(r){r.value="15";r.onchange?.()}km=15;E.group.value="";on.hidden=false;sos.hidden=true;changed();grid.scrollIntoView({block:"center"})}
+function emergency(){const x=document.getElementById("xp");if(x)x.value="critical";E.when.value=local(new Date(Date.now()+2*36e5));E.backups.value="3";const r=document.getElementById("xr");if(r){r.value="15";r.onchange?.()}km=15;E.group.value="";on.hidden=false;sos.hidden=true;changed();go(1,true);grid.scrollIntoView({block:"center"})}
 sos.onclick=emergency;f.before(sos,on);
 const q=new URLSearchParams(location.search);if(q.get("g")&&G.includes(q.get("g"))){E.group.value=q.get("g");if(P[q.get("a")]){E.place.value=q.get("a");E.place.dispatchEvent(new Event("change"))}save()}
 paintGroup();paintKm();summary();later();if(q.get("emergency"))emergency()})();

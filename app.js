@@ -29,6 +29,7 @@ const group=g=>({abo:g.slice(0,-1),rh:g.slice(-1)});
 async function run(q){const {data,error}=await q;if(error){say(error.message);throw error}return data}
 function form(id,fn,needUser=true){if($(id))$(id).onsubmit=async e=>{e.preventDefault();
  if(!db)return say(t("Not connected yet. Nothing was sent. Add your Supabase keys.","এখনও সংযুক্ত নয়। কিছু পাঠানো হয়নি।"));
+ if(id==="#fReq"&&user&&window.savePhone){try{await window.savePhone()}catch(x){return say(x.message)}}
  if(needUser&&!user){say(t("Sign in first.","আগে লগইন করুন।"));return setTimeout(()=>location.href="account.html",1500)}
  if(needUser&&id!=="#fPhone"&&!hasPhone){say(t("Save your mobile number first.","আগে মোবাইল নম্বর সংরক্ষণ করুন।"));return setTimeout(()=>location.href="account.html",1500)}
  const b=e.submitter||e.target.querySelector("button:not([type=button])");b.disabled=true;

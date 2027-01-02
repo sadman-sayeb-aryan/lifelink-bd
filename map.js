@@ -8,7 +8,7 @@ const moved=(lat,lng,source,name)=>$("#fReq").dispatchEvent(new CustomEvent("pin
 function byArea(){const p=P[area.value];window.pinned=false;move(p[2],p[3],15)}
 if(window.maplibregl){try{
  map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/liberty",center:[90.4,23.78],zoom:11,dragRotate:false,pitchWithRotate:false});
- map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.NavigationControl({showCompass:false}),"bottom-right");map.addControl(new maplibregl.FullscreenControl(),"top-right");
+ window.fmap=map;map.touchZoomRotate.disableRotation();map.addControl(new maplibregl.NavigationControl({showCompass:false}),"bottom-right");map.addControl(new maplibregl.FullscreenControl(),"top-right");
  mark=new maplibregl.Marker({draggable:true,color:"#C62828"}).setLngLat([90.4,23.78]).addTo(map);
  const set=ll=>{seq++;if(!inArea(ll.lat,ll.lng)){mark.setLngLat([window.pin[1],window.pin[0]]);return say("Please choose a place in the service area.")}window.pinned=true;move(ll.lat,ll.lng);return true};
  const pop=new maplibregl.Popup({offset:14,closeButton:false});

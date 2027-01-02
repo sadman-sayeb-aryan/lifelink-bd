@@ -13,17 +13,6 @@ steps[0].append(...first);steps[1].append(...second);steps[2].append(...rest);
 const bar=el("div",{className:"fbar"});bar.append(tx("span","1. Blood","১. রক্ত"),tx("span","2. Hospital","২. হাসপাতাল"),tx("span","3. Time & send","৩. সময় ও পাঠান"));
 const back=tx("button","Back","পিছনে",{type:"button",className:"alt"}),next=tx("button","Next","পরবর্তী",{type:"button"}),nav=el("div",{className:"nav"});nav.append(back,next);
 const bank=tx("a","No donor nearby? See blood banks","কাছে দাতা নেই? ব্লাড ব্যাংক দেখুন",{href:"blood-banks.html",target:"_blank",className:"btn"});f.append(bar,...steps,nav);
-// Where the search is measured from: the hospital's pin (default) or an area
-const areaSel=el("select",{id:"xsa"}),areaRow=el("label",{hidden:true}),fromBox=el("div",{className:"from"});
-areaSel.innerHTML=P.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join("");areaRow.append(tx("span","Search around","যে এলাকার আশেপাশে খুঁজবেন"),areaSel);
-let byArea=false;
-const hb=tx("button","🏥 From a hospital","🏥 হাসপাতাল থেকে",{type:"button"}),ab=tx("button","📍 From an area","📍 এলাকা থেকে",{type:"button",className:"alt"}),fromRow=el("div",{className:"from-row"});
-function from(area){byArea=area;areaRow.hidden=!area;hb.className=area?"alt":"";ab.className=area?"":"alt";hb.setAttribute("aria-pressed",!area);ab.setAttribute("aria-pressed",area)}
-hb.onclick=()=>{from(false);changed()};ab.onclick=()=>{if(!byArea)areaSel.value=E.place.value;from(true);changed()};from(false);
-fromRow.append(hb,ab);fromBox.append(tx("b","Search for donors","দাতা খোঁজা হবে"),fromRow,areaRow,tx("small","Donors are always told which hospital to go to.","দাতাদের সব সময় হাসপাতালের নাম জানানো হয়।"));
-steps[1].append(fromBox);
-window.searchAt=()=>byArea?[P[areaSel.value][2],P[areaSel.value][3]]:null;
-document.head.append(el("style",{textContent:`.from{display:grid;gap:8px}.from-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.from-row button{width:100%;margin:0}.from label[hidden]{display:none}`}));
 // quick times (local time for datetime-local)
 const local=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16),chips=el("div",{className:"chips"});
 for(const[en,b,h]of[["Now","এখনই",.5],["In 3 hours","৩ ঘণ্টায়",3],["In 12 hours","১২ ঘণ্টায়",12],["Tomorrow","আগামীকাল",24]]){const c=tx("button",en,b,{type:"button",className:"alt"});c.onclick=()=>{E.when.value=local(new Date(Date.now()+h*36e5));changed()};chips.append(c)}
@@ -35,8 +24,8 @@ const send=f.querySelector("button:not([type=button]):not(.fs button[type])")||s
 (send.closest(".fs>*")||send).before(sum,count,okl);count.after(bank);
 let step=0,seq=0;
 function review(){const hosp=E.hospital.value==="other"?E.other.value:E.hospital.value;
- sum.textContent=`${E.group.value} · ${E.component.selectedOptions[0].text} · ${E.units.value} ${T("unit(s)","ব্যাগ")} · ${E.backups.value} ${T("backup donor(s)","জন বিকল্প দাতা")} · ${hosp}, ${E.place.selectedOptions[0].text} · ${E.when.value?new Date(E.when.value).toLocaleString(bn?"bn-BD":"en-BD"):T("time not set","সময় দিন")}${byArea?` · ${T("searching around","খোঁজা হবে")} ${P[areaSel.value][0]}${T(""," এর আশেপাশে")}`:""}`}
-async function nearby(){if(!db)return;const mine=++seq;if(!(await db.auth.getSession()).data.session){count.hidden=true;return}const p=P[E.place.value],g=E.group.value,at=window.searchAt()||window.pin||[p[2],p[3]],km=+(document.getElementById("xr")?.value||15);
+ sum.textContent=`${E.group.value} · ${E.component.selectedOptions[0].text} · ${E.units.value} ${T("unit(s)","ব্যাগ")} · ${E.backups.value} ${T("backup donor(s)","জন বিকল্প দাতা")} · ${hosp}, ${E.place.selectedOptions[0].text} · ${E.when.value?new Date(E.when.value).toLocaleString(bn?"bn-BD":"en-BD"):T("time not set","সময় দিন")}`}
+async function nearby(){if(!db)return;const mine=++seq;if(!(await db.auth.getSession()).data.session){count.hidden=true;return}const p=P[E.place.value],g=E.group.value,at=window.pin||[p[2],p[3]],km=+(document.getElementById("xr")?.value||15);
  const {data,error}=await db.rpc("donor_count",{p_abo:g.slice(0,-1),p_rh:g.slice(-1),p_component:E.component.value,p_lat:at[0],p_lng:at[1],p_km:km});
  if(mine!==seq)return;count.hidden=!!error||data===null;const n=data===0?T("No","কোনো"):data===1?T("Fewer than 5","৫ জনের কম"):data+"+";
  count.textContent=data===0?T("No matching donor found nearby. Also contact the hospital blood bank.","কাছাকাছি দাতা নেই। ব্লাড ব্যাংকেও যোগাযোগ করুন।"):`${n} ${T("matching donors nearby","উপযুক্ত দাতা কাছাকাছি")}`;}

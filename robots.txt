@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sadman-sayeb-aryan.github.io/sitemap.xml

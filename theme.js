@@ -22,3 +22,16 @@ addEventListener("click",e=>{const a=e.target.closest?.("a[href]");if(!a||calm.m
  // The bottom toolbar holds its own click for a moment so its pill can glide first
  if(a.closest("nav.tabs"))setTimeout(leave,150);else if(!e.defaultPrevented)leave()});
 addEventListener("pageshow",e=>{if(e.persisted){clear();store("sk",null)}})})();
+// Storage notice: the site keeps only what it needs (sign-in, settings), so there is nothing to opt into
+(()=>{const EV=["scroll","pointerup","keydown"];let done;const show=()=>{if(done)return;done=1;EV.forEach(e=>removeEventListener(e,show));setTimeout(()=>{let seen,bn;try{seen=localStorage.consent;bn=localStorage.lang==="bn"}catch{return}if(seen)return;
+ const box=document.createElement("aside");box.id="consent";box.setAttribute("aria-label",bn?"কুকি নোটিশ":"Cookie notice");
+ const css=document.createElement("style");css.textContent="#consent{position:fixed;left:10px;right:10px;margin:0 auto;max-width:560px;z-index:9999;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:16px;background:var(--card,#fff);color:var(--ink,#1b1416);border:1px solid #8f102540;box-shadow:0 10px 30px #0004;font-size:14px;line-height:1.45}#consent p{margin:0;flex:1 1 220px}#consent a{color:inherit;text-decoration:underline}#consent button{min-height:44px;width:auto;margin:0 0 0 auto;padding:0 22px;border:0;border-radius:99px;background:#8f1025;color:#fff;font:inherit;font-weight:700;cursor:pointer}@media print{#consent{display:none}}";
+ const p=document.createElement("p"),a=document.createElement("a"),b=document.createElement("button");
+ p.textContent=bn?"সাইট চালাতে যা দরকার শুধু সেটুকুই (লগইন ও সেটিংস) এই ডিভাইসে রাখা হয়। কোনো বিজ্ঞাপন বা ট্র্যাকিং নেই। ":"We only save what the site needs on this device: your sign-in and settings. No ads or tracking. ";
+ a.href="privacy.html";a.textContent=bn?"গোপনীয়তা নীতি":"Privacy Policy";p.append(a);
+ b.type="button";b.textContent=bn?"ঠিক আছে":"OK";b.onclick=()=>{try{localStorage.consent="1"}catch{}box.remove()};
+ box.append(p,b);document.head.append(css);document.body.append(box);
+ const place=()=>{const n=document.querySelector("nav.tabs"),r=n&&n.getBoundingClientRect();box.style.bottom=r&&r.height&&r.top>innerHeight/2?innerHeight-r.top+10+"px":"calc(12px + env(safe-area-inset-bottom))"};
+ place();setTimeout(place,600);addEventListener("resize",place)},300)};
+// waits for the first scroll or tap, so it never counts as the page's main content while loading
+EV.forEach(e=>addEventListener(e,show,{passive:true}))})();
